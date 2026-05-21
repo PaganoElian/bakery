@@ -1,0 +1,3295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Pastelería - Gestión Pro v3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Quicksand', sans-serif; background-color: #fdf2f8; color: #374151; }
+        .font-brand { font-family: 'Pacifico', cursive; }
+        .view { display: none; }
+        .view.active { display: block; }
+        input, select, textarea { border-radius: 0.75rem; border: 1px solid #f9a8d4; padding: 0.75rem; outline: none; width: 100%; background: white; }
+        .card-ing { background-color: #fce7f3; border: 2px solid #fbcfe8; }
+        .card-extra { background-color: #eff6ff; border: 2px solid #dbeafe; }
+        .card-labor { background-color: #f0fdf4; border: 2px solid #dcfce7; }
+        .card-proc { background-color: #fff7ed; border: 2px solid #ffedd5; }
+        .card-sale { background-color: #fff7ed; border: 2px solid #ffedd5; }
+        .card-section { background-color: white; border: 2px solid #fbcfe8; border-radius: 1rem; margin-bottom: 0.5rem; overflow: hidden; }
+        .section-header { background-color: #fce7f3; padding: 0.5rem 1rem; font-weight: bold; color: #be185d; display: flex; justify-content: space-between; align-items: center; }
+        .modal { background: rgba(0,0,0,0.5); display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(2px); }
+        .modal.active { display: flex; }
+        .recipe-details, .sale-details { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; }
+        .recipe-details.open, .sale-details.open { max-height: 5000px; transition: max-height 0.8s ease-in; }
+        .suggestion-box { position: absolute; z-index: 50; width: 100%; background: white; border: 1px solid #f9a8d4; border-radius: 0.75rem; max-height: 200px; overflow-y: auto; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 12px; z-index: 200; display: none; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .sale-tab { padding: 8px 16px; border-radius: 999px; font-weight: bold; font-size: 10px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+        .sale-tab.active { background: #f97316 !important; color: white !important; }
+        .sale-tab:not(.active) { background: white; color: #f97316; border-color: #ffedd5; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #f9a8d4; border-radius: 10px; }
+        
+        /* Allergen Styles */
+        .allergen-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-top: 1rem; }
+        .allergen-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; }
+        .allergen-icon.active { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.2); }
+        .allergen-icon.disabled { opacity: 0.3; filter: grayscale(1); }
+        .allergen-icon:hover { transform: scale(1.1); }
+        .allergen-filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; padding: 1rem; background: white; border-radius: 1rem; border: 2px solid #fbcfe8; }
+        .allergen-filter-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; border: 2px solid #e5e7eb; }
+        .allergen-filter-icon.active { border-color: #10b981; background: #f0fdf4; }
+        .allergen-filter-icon.disabled { opacity: 0.3; border-color: #9ca3af; background: #f3f4f6; }
+        .allergen-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; border-radius: 999px; background: #fee2e2; color: #dc2626; font-size: 0.75rem; margin-right: 0.25rem; }
+        
+        /* Ingredient display in recipe */
+        .ingredient-display {
+            background-color: #fce7f3;
+            border: 2px solid #fbcfe8;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            cursor: grab;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .ingredient-display.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
+            cursor: grabbing;
+        }
+        .ingredient-display:hover {
+            background-color: #fbcfe8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .ingredient-display.drag-over {
+            background-color: #f9a8d4;
+            border-color: #ec4899;
+            transform: scale(1.02);
+        }
+        .section-drop-zone {
+            min-height: 20px;
+            margin: 0.25rem;
+            border: 2px dashed #f9a8d4;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+        }
+        .section-drop-zone.drag-over {
+            background-color: #fce7f3;
+            border-color: #ec4899;
+            border-style: solid;
+        }
+        .section-drop-zone.empty {
+            background-color: #fdf2f8;
+            border-color: #fbcfe8;
+        }
+        .ingredient-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem; }
+        .ingredient-badge { background: #dbeafe; color: #1e40af; padding: 0.25rem 0.5rem; border-radius: 999px; font-size: 0.75rem; }
+        .move-buttons {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 0.5rem;
+            gap: 0.5rem;
+        }
+        .move-btn {
+            background: white;
+            border: 1px solid #fbcfe8;
+            border-radius: 0.375rem;
+            padding: 0.25rem 0.75rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+        .move-btn:hover {
+            background: #fce7f3;
+        }
+        .drag-handle {
+            cursor: grab;
+            color: #9ca3af;
+            font-size: 1rem;
+            margin-right: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+        }
+        .drag-handle:hover {
+            color: #6b7280;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+        
+        /* Finance colors */
+        .finance-income { color: #10b981; font-weight: bold; }
+        .finance-expense { color: #ef4444; font-weight: bold; }
+        
+        /* Clickable contact */
+        .clickable-contact { color: #3b82f6; text-decoration: underline; cursor: pointer; }
+        .clickable-contact:hover { color: #1d4ed8; }
+        
+        /* Export/Import modal */
+        .modal-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        /* Movement item in finances */
+        .movement-item {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid;
+        }
+        .movement-income { border-left-color: #10b981; }
+        .movement-expense { border-left-color: #ef4444; }
+        
+        /* Suggestion item highlight */
+        .suggestion-item.active {
+            background-color: #fce7f3;
+            font-weight: bold;
+        }
+        
+        /* Margin section redesign */
+        .margin-section {
+            background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 2px solid #f9a8d4;
+        }
+        
+        /* Edit button styles */
+        .edit-icon-btn {
+            background: #3b82f6;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            font-size: 14px;
+        }
+        .edit-icon-btn:hover {
+            background: #2563eb;
+            transform: scale(1.1);
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);
+        }
+        .edit-icon-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Recipe list margin info */
+        .margin-info {
+            background: #f0f9ff;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+            font-size: 0.7rem;
+        }
+        .margin-badge {
+            display: inline-block;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.65rem;
+            font-weight: bold;
+            margin-right: 0.25rem;
+        }
+        .margin-ing { background: #dbeafe; color: #1e40af; }
+        .margin-ext { background: #dcfce7; color: #166534; }
+        .margin-both { background: #fef3c7; color: #92400e; }
+        .cost-breakdown {
+            font-size: 0.7rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+        .profit-display {
+            font-weight: bold;
+            margin-top: 0.25rem;
+            font-size: 0.75rem;
+        }
+        .profit-positive { color: #10b981; }
+        .profit-negative { color: #ef4444; }
+        .profit-zero { color: #6b7280; }
+        
+        /* NEW: Profit summary styles */
+        .profit-summary {
+            background: #f8fafc;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            margin-top: 0.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        .profit-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+        }
+        .profit-label {
+            font-weight: 600;
+            color: #4b5563;
+        }
+        .profit-value {
+            font-weight: 700;
+        }
+        .profit-percentage {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            margin-top: 0.25rem;
+            font-weight: bold;
+        }
+        .percentage-positive { background: #d1fae5; color: #065f46; }
+        .percentage-negative { background: #fee2e2; color: #991b1b; }
+        .percentage-zero { background: #f3f4f6; color: #6b7280; }
+        
+        /* Drag & Drop indicators */
+        .drag-instructions {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            text-align: center;
+            padding: 0.5rem;
+            font-style: italic;
+        }
+        .drop-here {
+            font-size: 0.7rem;
+            color: #ec4899;
+            text-align: center;
+            padding: 0.25rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="p-4 max-w-xl mx-auto pb-10">
+
+    <div id="toast"></div>
+
+    <!-- MAIN APP -->
+    <div id="app-view" class="view active">
+        <header class="text-center py-6">
+            <h1 class="text-4xl font-brand text-pink-600 cursor-pointer" onclick="showView('home')" id="main-bakery-name">Mi Pastelería</h1>
+        </header>
+
+        <!-- HOME -->
+        <div id="home" class="view active space-y-6">
+            <div class="space-y-3">
+                <button onclick="showView('recipes-view')" class="w-full bg-pink-500 text-white p-5 rounded-3xl font-bold shadow-lg text-xl active:scale-95 transition flex items-center justify-center gap-2"><span>📖</span> Mis Recetas</button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="showView('sales-view')" class="bg-orange-500 text-white p-4 rounded-2xl font-bold shadow-md flex flex-col items-center gap-1"><span>📅</span><span class="text-sm">Ventas / Pedidos</span></button>
+                    <button onclick="showView('clients-view')" class="bg-blue-50 text-blue-600 p-4 rounded-2xl font-bold shadow-md flex flex-col items-center gap-1"><span>👥</span><span class="text-sm">Mis Clientes</span></button>
+                </div>
+                <button onclick="showView('finances-view')" class="w-full bg-indigo-500 text-white p-4 rounded-2xl font-bold shadow-md flex items-center justify-center gap-2"><span>💰</span> Balance Mensual</button>
+            </div>
+
+            <div class="bg-white p-4 rounded-3xl border-2 border-pink-100 shadow-sm space-y-3">
+                <p class="text-[10px] font-bold text-pink-400 uppercase tracking-widest text-center">Configuración Maestro</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="showView('ingredients-view')" class="bg-pink-50 text-pink-600 p-3 rounded-xl font-bold text-xs border border-pink-100">🍰 Ingredientes</button>
+                    <button onclick="showView('extras-view')" class="bg-blue-50 text-blue-600 p-3 rounded-xl font-bold text-xs border border-blue-100">📦 Extras / Cajas</button>
+                </div>
+                <button onclick="showView('settings-view')" class="w-full bg-green-50 text-green-600 p-3 rounded-xl font-bold text-xs border border-green-100 italic">⚙️ Ajustes Generales</button>
+            </div>
+        </div>
+
+        <!-- VENTAS VIEW -->
+        <div id="sales-view" class="view space-y-4">
+            <h2 class="text-xl font-bold text-orange-600 text-center mb-2">Pedidos y Ventas</h2>
+            <div class="card-sale p-4 rounded-2xl space-y-4 shadow-sm border-2 border-orange-200">
+                <h3 class="text-[10px] font-bold text-orange-600 uppercase tracking-widest text-center">Nuevo Pedido</h3>
+                <div class="relative">
+                    <input type="text" id="sale-client-name" placeholder="Cliente" oninput="handleClientSearch()" autocomplete="off">
+                    <div id="client-suggestions" class="suggestion-box hidden"></div>
+                </div>
+                <input type="text" id="sale-client-address" placeholder="Dirección de entrega">
+                <input type="tel" id="sale-client-phone" placeholder="Teléfono (ej: +34 123 456 789)" pattern="[0-9+\s]+">
+                <input type="email" id="sale-client-email" placeholder="Correo electrónico">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs text-gray-500 block mb-1">Fecha de entrega</label>
+                        <input type="date" id="sale-date">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 block mb-1">Hora aproximada</label>
+                        <input type="time" id="sale-time">
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="relative">
+                        <input type="text" id="sale-recipe-search" placeholder="Buscar producto..." oninput="handleRecipeSearch()" autocomplete="off">
+                        <div id="recipe-suggestions" class="suggestion-box hidden"></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="number" id="sale-recipe-qty" value="1" class="w-20 qty-input" placeholder="Cant" min="1">
+                        <button onclick="addItemToSale()" class="flex-1 bg-orange-500 text-white p-3 rounded-xl font-bold shadow-md">Añadir</button>
+                    </div>
+                </div>
+                <div id="sale-items-temp" class="space-y-1"></div>
+                <textarea id="sale-note" placeholder="Notas especiales (alérgenos, instrucciones, etc.)..." class="text-sm h-20"></textarea>
+                <button onclick="confirmSale()" class="w-full bg-orange-600 text-white p-4 rounded-2xl font-bold shadow-lg active:scale-95 transition">Agendar Pedido</button>
+            </div>
+            <div class="flex justify-center gap-2 pt-4">
+                <button onclick="setSalesFilter('pending')" id="tab-pending" class="sale-tab active">Pendientes</button>
+                <button onclick="setSalesFilter('delivered')" id="tab-delivered" class="sale-tab">Entregados</button>
+            </div>
+            <div id="sales-list" class="space-y-4 pt-2"></div>
+        </div>
+
+        <!-- CLIENTES VIEW -->
+        <div id="clients-view" class="view space-y-4">
+            <h2 class="text-xl font-bold text-blue-600 text-center mb-2">Mis Clientes</h2>
+            <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100 space-y-3 shadow-sm" id="client-form-container">
+                <h3 class="text-[10px] font-bold text-blue-500 uppercase tracking-widest text-center" id="client-form-title">Registrar Nuevo Cliente</h3>
+                <input type="text" id="client-form-name" placeholder="Nombre completo">
+                <input type="text" id="client-form-address" placeholder="Dirección">
+                <input type="tel" id="client-form-phone" placeholder="Teléfono (ej: +34 123 456 789)">
+                <input type="email" id="client-form-email" placeholder="Correo electrónico">
+                <input type="hidden" id="client-form-id">
+                <div class="flex gap-2">
+                    <button onclick="saveManualClient()" id="client-save-btn" class="flex-1 bg-blue-500 text-white p-3 rounded-xl font-bold">Guardar</button>
+                    <button onclick="clearClientForm()" id="client-cancel-btn" class="hidden bg-gray-200 text-gray-500 px-4 rounded-xl font-bold uppercase text-[10px]">Cancelar</button>
+                </div>
+            </div>
+            <div class="relative">
+                <input type="text" id="client-search-list" placeholder="Buscar cliente..." oninput="renderClients()" class="pl-10">
+                <span class="absolute left-3 top-3.5 opacity-30">🔍</span>
+            </div>
+            <div id="clients-list" class="space-y-3"></div>
+        </div>
+
+        <!-- BALANCE / FINANZAS VIEW -->
+        <div id="finances-view" class="view space-y-4">
+            <h2 class="text-xl font-bold text-indigo-600 text-center mb-2">Balance Mensual</h2>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white p-4 rounded-2xl border-2 border-green-100 text-center shadow-sm">
+                    <p class="text-[10px] uppercase font-bold text-green-400">Ingresos Totales</p>
+                    <p id="fin-total-income" class="text-2xl font-bold text-green-600">0€</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border-2 border-red-100 text-center shadow-sm">
+                    <p class="text-[10px] uppercase font-bold text-red-400">Gastos Totales</p>
+                    <p id="fin-total-expense" class="text-2xl font-bold text-red-600">0€</p>
+                </div>
+            </div>
+            
+            <div class="bg-white p-4 rounded-2xl border-2 border-indigo-100 text-center shadow-sm">
+                <p class="text-[10px] uppercase font-bold text-indigo-400">Balance Neto</p>
+                <p id="fin-total-balance" class="text-3xl font-bold text-indigo-600">0€</p>
+            </div>
+
+            <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 space-y-3">
+                <h3 class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest text-center">Movimiento Manual</h3>
+                <div class="flex gap-2">
+                    <input type="date" id="fin-manual-date" class="text-xs" value="">
+                    <select id="fin-manual-type" class="text-xs">
+                        <option value="income">Ingreso (+)</option>
+                        <option value="expense">Gasto (-)</option>
+                    </select>
+                </div>
+                <input type="text" id="fin-manual-description" placeholder="Descripción (ej: Venta, Alquiler, etc.)">
+                <div class="flex gap-2">
+                    <input type="number" id="fin-manual-amount" placeholder="Monto €" step="0.01">
+                    <button onclick="addManualFinEntry()" class="bg-indigo-500 text-white px-6 rounded-xl font-bold shadow-md">+</button>
+                </div>
+            </div>
+
+            <!-- GASTOS FIJOS -->
+            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100 space-y-3">
+                <h3 class="text-[10px] font-bold text-amber-600 uppercase tracking-widest text-center">Gastos Fijos</h3>
+                <input type="text" id="fixed-expense-name" placeholder="Nombre del gasto (ej: Alquiler, Luz, etc.)">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="fixed-expense-amount" placeholder="Monto €" step="0.01">
+                    <select id="fixed-expense-type" class="text-xs">
+                        <option value="monthly">Mensual</option>
+                        <option value="daily">Diario</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs text-gray-500 block mb-1">Inicio</label>
+                        <input type="date" id="fixed-expense-start" class="text-xs">
+                    </div>
+                    <div id="day-of-month-container" class="hidden">
+                        <label class="text-xs text-gray-500 block mb-1">Día del mes</label>
+                        <input type="number" id="fixed-expense-day" min="1" max="31" value="1" class="text-xs" placeholder="Día">
+                    </div>
+                </div>
+                <button onclick="addFixedExpense()" class="w-full bg-amber-500 text-white p-3 rounded-xl font-bold shadow-md">Agregar Gasto Fijo</button>
+            </div>
+
+            <div id="fixed-expenses-list" class="space-y-2"></div>
+            
+            <div id="fin-movements-list" class="space-y-3"></div>
+            
+            <button onclick="askResetFinances()" class="w-full text-[10px] font-bold text-gray-300 uppercase tracking-widest mt-10">Resetear Todo</button>
+        </div>
+
+        <!-- RECETAS VIEW -->
+        <div id="recipes-view" class="view space-y-4">
+            <div class="text-center mb-6">
+                <h2 class="text-pink-600 italic text-2xl font-bold">Mis Recetas</h2>
+                <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">
+                    <span id="recipe-count">0</span> recetas registradas
+                </p>
+            </div>
+            <button onclick="openRecipeForm()" class="w-full bg-pink-500 text-white p-4 rounded-2xl font-bold shadow-md mb-4">➕ Crear Nueva Receta</button>
+            
+            <!-- ALLERGEN FILTER BAR -->
+            <div class="allergen-filter-bar">
+                <div class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 w-full">Filtrar por Alérgenos:</div>
+                <div id="allergen-filters" class="flex flex-wrap gap-2">
+                    <!-- Allergen filters will be added here by JavaScript -->
+                </div>
+                <button onclick="resetAllergenFilters()" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-2 hover:text-pink-500">Mostrar todos</button>
+            </div>
+            
+            <div class="relative mb-4">
+                <input type="text" id="recipe-search" placeholder="Buscar receta..." oninput="renderRecipeList()" class="pl-10 shadow-sm border-pink-100">
+                <span class="absolute left-3 top-3.5 opacity-40">🔍</span>
+            </div>
+            <div id="recipe-list" class="space-y-4"></div>
+        </div>
+
+        <!-- FORMULARIO RECETA -->
+        <div id="recipe-form" class="view space-y-6">
+            <div class="flex justify-between items-center">
+                <h2 id="form-title" class="text-2xl font-bold text-pink-600">Receta</h2>
+                <button onclick="showView('recipes-view')" class="text-gray-400 font-bold">Cerrar</button>
+            </div>
+            
+            <input type="text" id="recipe-name" placeholder="Nombre de la receta" onkeydown="handleEnter(event, 'recipe-margin')">
+            
+            <!-- SECCIÓN DE AÑADIR INGREDIENTE -->
+            <div class="card-ing p-4 rounded-2xl shadow-sm space-y-4">
+                <h3 class="font-bold text-pink-700 italic flex items-center gap-2"><span>🍰</span> Añadir Ingrediente</h3>
+                
+                <div class="relative">
+                    <input type="text" id="temp-ing-name" placeholder="Producto (ej: Harina 000)" oninput="handleIngSearch()" onkeydown="handleIngKeydown(event)" autocomplete="off">
+                    <div id="ing-suggestions" class="suggestion-box hidden"></div>
+                </div>
+                
+                <input type="text" id="temp-ing-brand" placeholder="Marca (ej: Mercadona)" onkeydown="handleEnter(event, 'temp-ing-qty')">
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="temp-ing-qty" placeholder="Peso/Cant" oninput="suggestPrice()" onkeydown="handleEnter(event, 'temp-ing-unit')">
+                    <select id="temp-ing-unit" onchange="suggestPrice()" onkeydown="handleEnter(event, 'temp-ing-price')">
+                        <option value="gr">Gramos</option>
+                        <option value="kg">Kilos</option>
+                        <option value="ml">Mililitros</option>
+                        <option value="lt">Litros</option>
+                        <option value="und">Unidades</option>
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 items-center">
+                    <input type="number" id="temp-ing-price" placeholder="Precio €" step="0.01" onkeydown="handleEnter(event, 'temp-ing-target-section')">
+                    <select id="temp-ing-target-section" class="text-xs bg-white border border-pink-300" onkeydown="handleEnter(event, 'btn-add-ing-recipe')">
+                        <!-- Se llena dinámicamente -->
+                    </select>
+                </div>
+                
+                <!-- SELECTOR DE ALÉRGENOS -->
+                <div class="mt-2">
+                    <h4 class="text-xs font-bold text-amber-600 uppercase tracking-widest mb-2">Alérgenos en este ingrediente</h4>
+                    <div id="recipe-ing-allergen-selector" class="allergen-grid">
+                        <!-- Se llenará dinámicamente -->
+                    </div>
+                    <div id="recipe-ing-allergens-display" class="flex flex-wrap gap-1 mt-3">
+                        <!-- Alérgenos seleccionados aparecerán aquí -->
+                    </div>
+                </div>
+                
+                <!-- Botón con icono mejorado -->
+                <button id="btn-add-ing-recipe" onclick="addIngToRecipe()" class="w-full bg-pink-500 hover:bg-pink-600 text-white p-3 rounded-xl font-bold shadow-md flex items-center justify-center gap-2 transition" onkeydown="if(event.key === 'Enter') addIngToRecipe()">
+                    <span>+</span>
+                    <span>Añadir a Sección (y actualizar maestro)</span>
+                </button>
+                <p class="drag-instructions">💡 Arrastra los ingredientes para reorganizarlos o cambiarlos de sección</p>
+            </div>
+
+            <!-- CONTENEDOR DE SECCIONES -->
+            <div id="recipe-sections-container" class="space-y-4"></div>
+            <button onclick="addSection()" class="w-full border-2 border-dashed border-pink-300 text-pink-400 p-2 rounded-xl font-bold text-sm hover:bg-pink-50 transition">+ Nueva Subdivisión</button>
+
+            <div class="card-extra p-4 rounded-2xl shadow-sm space-y-3">
+                <h3 class="font-bold text-blue-700 italic flex items-center gap-2"><span>📦</span> Extras / Cajas</h3>
+                <div class="flex gap-2">
+                    <select id="temp-extra-select" class="flex-1"></select>
+                    <button onclick="addExtraToRecipe()" class="bg-blue-500 text-white px-6 rounded-xl font-bold shadow-md">+</button>
+                </div>
+                <div id="recipe-extras-added" class="space-y-2"></div>
+            </div>
+
+            <div class="card-labor p-4 rounded-2xl shadow-sm space-y-3">
+                <h3 class="font-bold text-green-700 uppercase text-xs"><span>⏱️</span> Tiempo Trabajo</h3>
+                <div class="flex gap-2">
+                    <input type="number" id="recipe-labor-h" placeholder="Horas" oninput="updateCalc()">
+                    <input type="number" id="recipe-labor-m" placeholder="Min" oninput="updateCalc()">
+                </div>
+            </div>
+            
+            <div class="card-proc p-4 rounded-2xl shadow-sm space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-orange-700 italic"><span>📝</span> Notas / Procedimiento</h3>
+                    <button onclick="toggleFormProcedure()" class="text-xs font-bold text-orange-400 uppercase bg-white px-3 py-1 rounded-full border border-orange-100">Ver</button>
+                </div>
+                <div id="form-procedure-container" class="hidden">
+                    <textarea id="recipe-procedure" class="h-40 text-sm" placeholder="Instrucciones..."></textarea>
+                </div>
+            </div>
+            
+            <!-- ALÉRGENOS DE LA RECETA -->
+            <div class="bg-white p-4 rounded-2xl border-2 border-amber-100 shadow-sm">
+                <h3 class="font-bold text-amber-700 italic flex items-center gap-2 mb-3"><span>⚠️</span> Alérgenos en esta receta</h3>
+                <div id="recipe-allergens-display" class="flex flex-wrap gap-2">
+                    <!-- Allergens will be displayed here -->
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Los alérgenos se detectan automáticamente de los ingredientes</p>
+            </div>
+            
+            <div class="bg-white p-6 rounded-3xl border-2 border-pink-100 shadow-xl flex justify-between font-bold text-pink-500 text-2xl italic">
+                <span>VENTA TOTAL:</span> <span id="res-total">0.00€</span>
+            </div>
+            <button onclick="saveRecipe()" class="w-full bg-pink-600 text-white p-5 rounded-2xl font-bold shadow-lg">Guardar Receta</button>
+        </div>
+
+        <!-- INGREDIENTES MAESTROS -->
+        <div id="ingredients-view" class="view space-y-4">
+            <h2 class="text-xl font-bold text-pink-600 text-center mb-2">Ingredientes Maestros</h2>
+            <div class="bg-pink-50 p-4 rounded-2xl border border-pink-100 space-y-3 shadow-sm" id="master-ing-form">
+                <h3 class="text-[10px] font-bold text-pink-500 uppercase tracking-widest text-center">Registrar Nueva Compra</h3>
+                <input type="text" id="master-ing-form-name" placeholder="Nombre (ej: Harina 000)">
+                <input type="text" id="master-ing-form-brand" placeholder="Marca (ej: Mercadona)">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="master-ing-form-qty" placeholder="Cant/Peso" step="0.01">
+                    <select id="master-ing-form-unit">
+                        <option value="kg">Kilo(s)</option>
+                        <option value="gr">Gramo(s)</option>
+                        <option value="lt">Litro(s)</option>
+                        <option value="ml">Mililitro(s)</option>
+                        <option value="und">Unidad(es)</option>
+                    </select>
+                </div>
+                <input type="number" id="master-ing-form-price" placeholder="Precio Pagado (€)" step="0.01">
+                
+                <!-- ALÉRGENOS -->
+                <div class="mt-4">
+                    <h4 class="text-[10px] font-bold text-amber-600 uppercase tracking-widest mb-2">Alérgenos</h4>
+                    <div id="allergen-selector" class="allergen-grid">
+                        <!-- Allergen icons will be added here by JavaScript -->
+                    </div>
+                    <div id="selected-allergens-display" class="flex flex-wrap gap-1 mt-3">
+                        <!-- Selected allergens will appear here -->
+                    </div>
+                </div>
+                
+                <button onclick="addManualMasterIng()" class="w-full bg-pink-500 text-white p-3 rounded-xl font-bold shadow-md active:scale-95 transition" id="save-master-ing-btn">
+                    Guardar Ingrediente
+                </button>
+            </div>
+            <div class="relative">
+                <input type="text" id="ing-search" placeholder="Buscar ingrediente..." oninput="renderGlobalIngredients()" class="pl-10 text-sm">
+                <span class="absolute left-3 top-2.5 opacity-30">🔍</span>
+            </div>
+            <div id="global-ings-list" class="space-y-3"></div>
+        </div>
+
+        <!-- EXTRAS GESTIÓN -->
+        <div id="extras-view" class="view space-y-4">
+            <h2 class="text-xl font-bold text-blue-600 text-center mb-2">Extras</h2>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100 space-y-3" id="extra-form">
+                <h3 class="text-[10px] font-bold text-blue-500 uppercase tracking-widest text-center" id="extra-form-title">Nuevo Extra</h3>
+                <input type="text" id="ext-name" placeholder="Nombre...">
+                <input type="number" id="ext-price" placeholder="Precio..." step="0.01">
+                <input type="hidden" id="ext-id">
+                <div class="flex gap-2">
+                    <button onclick="saveGlobalExtra()" id="ext-save-btn" class="flex-1 bg-blue-500 text-white p-3 rounded-xl font-bold">Añadir</button>
+                    <button onclick="clearExtraForm()" id="ext-cancel-btn" class="hidden bg-gray-200 text-gray-500 px-4 rounded-xl font-bold uppercase text-[10px]">Cancelar</button>
+                </div>
+            </div>
+            <div id="global-extras-list" class="space-y-2"></div>
+        </div>
+
+        <!-- AJUSTES -->
+        <div id="settings-view" class="view space-y-4">
+            <h2 class="text-xl font-bold text-pink-600 text-center mb-2">Ajustes</h2>
+            
+            <div class="bg-white p-6 rounded-2xl border border-pink-200 shadow-sm space-y-4">
+                <label class="text-xs font-bold text-pink-600 uppercase">Nombre de la Pastelería</label>
+                <input type="text" id="bakery-name-input" placeholder="Nombre de tu negocio" value="Mi Pastelería">
+                <button onclick="saveBakeryName()" class="w-full bg-pink-500 text-white p-3 rounded-xl font-bold mt-2">
+                    Actualizar Nombre
+                </button>
+            </div>
+            
+            <!-- MARGEN DE GANANCIA GLOBAL -->
+            <div class="bg-white p-6 rounded-2xl border border-pink-200 shadow-sm space-y-4">
+                <label class="text-xs font-bold text-pink-600 uppercase">Margen de Ganancia Global (%)</label>
+                <input type="number" id="global-margin" step="0.1" class="mt-1" value="30" min="0">
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setGlobalMarginApply('ingredients')" id="global-margin-btn-ingredients" class="p-2 text-xs font-bold rounded-lg border-2 border-pink-300 bg-white text-pink-600">Solo Ingredientes</button>
+                    <button onclick="setGlobalMarginApply('extras')" id="global-margin-btn-extras" class="p-2 text-xs font-bold rounded-lg border-2 border-pink-300 bg-white text-pink-600">Solo Extras</button>
+                    <button onclick="setGlobalMarginApply('both')" id="global-margin-btn-both" class="p-2 text-xs font-bold rounded-lg border-2 border-pink-300 bg-pink-500 text-white">Ambos</button>
+                </div>
+                <input type="hidden" id="global-margin-apply" value="both">
+                <button onclick="saveGlobalMargin()" class="w-full bg-pink-500 text-white p-3 rounded-xl font-bold mt-2">
+                    Actualizar Margen Global
+                </button>
+            </div>
+            
+            <div class="bg-white p-6 rounded-2xl border border-green-200 shadow-sm">
+                <label class="text-xs font-bold text-green-600 uppercase">Precio Hora Trabajo (€)</label>
+                <input type="number" id="global-labor-price" step="0.01" class="mt-1">
+                <button onclick="saveLaborPrice()" class="w-full bg-green-500 text-white p-3 rounded-xl font-bold mt-4">
+                    Actualizar y Propagar a Recetas
+                </button>
+            </div>
+            
+            <!-- SECCIÓN DE EXPORTAR/IMPORTAR DATOS -->
+            <div class="bg-white p-6 rounded-2xl border border-purple-200 shadow-sm space-y-4">
+                <h3 class="text-xs font-bold text-purple-600 uppercase">Exportar / Importar Datos</h3>
+                
+                <button onclick="openExportModal()" class="w-full bg-purple-500 hover:bg-purple-600 text-white p-4 rounded-xl font-bold">
+                    📤 Exportar Datos
+                </button>
+                
+                <button onclick="document.getElementById('import-file').click()" class="w-full bg-green-500 hover:bg-green-600 text-white p-4 rounded-xl font-bold">
+                    📥 Importar Datos
+                </button>
+                <input type="file" id="import-file" accept=".txt,.json" class="hidden" onchange="handleImportFile(event)">
+                <p class="text-xs text-gray-500 text-center">Archivos .txt o .json exportados previamente</p>
+            </div>
+        </div>
+
+        <!-- MODAL EXPORTAR -->
+        <div id="modal-export" class="modal">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold text-pink-600 mb-4">Exportar Datos</h3>
+                
+                <div class="space-y-3 mb-4">
+                    <label class="block text-sm font-medium text-gray-700">¿Qué datos deseas exportar?</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-all" checked class="rounded border-pink-300">
+                            <span class="text-sm">Todo (recomendado)</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-ingredients" checked class="rounded border-pink-300">
+                            <span class="text-sm">Ingredientes Maestros</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-recipes" checked class="rounded border-pink-300">
+                            <span class="text-sm">Recetas</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-extras" checked class="rounded border-pink-300">
+                            <span class="text-sm">Extras</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-clients" checked class="rounded border-pink-300">
+                            <span class="text-sm">Clientes</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-sales" checked class="rounded border-pink-300">
+                            <span class="text-sm">Ventas</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="export-finances" checked class="rounded border-pink-300">
+                            <span class="text-sm">Finanzas</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nombre del archivo:</label>
+                    <input type="text" id="export-filename" class="w-full border border-pink-300 rounded-xl px-3 py-2" value="">
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="executeExport()" class="flex-1 bg-pink-500 text-white py-3 rounded-xl font-bold">Exportar</button>
+                    <button onclick="closeModal()" class="flex-1 bg-gray-100 py-3 rounded-xl font-bold">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL IMPORTAR -->
+        <div id="modal-import" class="modal">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold text-green-600 mb-4">Importar Datos</h3>
+                
+                <div class="space-y-3 mb-4">
+                    <label class="block text-sm font-medium text-gray-700">¿Qué datos deseas importar?</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="import-all" checked class="rounded border-green-300">
+                            <span class="text-sm">Todo</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="import-ingredients" checked class="rounded border-green-300">
+                            <span class="text-sm">Ingredientes Maestros</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="import-recipes" checked class="rounded border-green-300">
+                            <span class="text-sm">Recetas</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="import-extras" checked class="rounded border-green-300">
+                            <span class="text-sm">Extras</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" id="import-settings" checked class="rounded border-green-300">
+                            <span class="text-sm">Configuración</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div id="import-warning" class="hidden mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
+                    <p class="text-sm text-yellow-700">⚠️ Ya existen datos en la aplicación. ¿Qué deseas hacer?</p>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="importData('replace')" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-bold">Reemplazar</button>
+                    <button onclick="importData('merge')" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-xl font-bold">Combinar</button>
+                    <button onclick="closeModal()" class="flex-1 bg-gray-100 py-3 rounded-xl font-bold">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODALES GENÉRICOS -->
+        <div id="modal-delete" class="modal">
+            <div class="bg-white p-6 rounded-3xl w-full max-w-xs text-center shadow-2xl space-y-4">
+                <h3 class="text-xl font-bold text-gray-700" id="delete-modal-title">¿Borrar?</h3>
+                <p id="delete-modal-msg" class="text-xs"></p>
+                <div class="flex gap-2">
+                    <button id="confirm-delete-btn" class="flex-1 bg-red-500 text-white py-3 rounded-xl font-bold">Confirmar</button>
+                    <button onclick="closeModal()" class="flex-1 bg-gray-100 py-3 rounded-xl font-bold">Cancelar</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="modal-edit-ing" class="modal">
+            <div class="bg-white p-6 rounded-3xl w-full max-w-sm shadow-2xl space-y-4">
+                <h3 class="text-xl font-bold text-pink-600">Editar Maestro</h3>
+                <div class="space-y-3">
+                    <input type="text" id="edit-ing-name-input" placeholder="Nombre">
+                    <input type="text" id="edit-ing-brand-input" placeholder="Marca">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="number" id="edit-ing-qty-input" step="0.01">
+                        <select id="edit-ing-unit-input">
+                            <option value="kg">Kilo</option>
+                            <option value="lt">Litro</option>
+                            <option value="und">Unidad</option>
+                            <option value="gr">Gramo</option>
+                            <option value="ml">Mililitro</option>
+                        </select>
+                    </div>
+                    <input type="number" id="edit-ing-price-input" step="0.01" placeholder="Precio total">
+                    
+                    <!-- ALÉRGENOS EN MODAL DE EDICIÓN -->
+                    <div class="mt-4">
+                        <h4 class="text-[10px] font-bold text-amber-600 uppercase tracking-widest mb-2">Alérgenos</h4>
+                        <div id="edit-allergen-selector" class="allergen-grid">
+                            <!-- Allergen icons will be added here by JavaScript -->
+                        </div>
+                        <div id="edit-selected-allergens-display" class="flex flex-wrap gap-1 mt-3">
+                            <!-- Selected allergens will appear here -->
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="saveIngEdits()" class="flex-1 bg-pink-500 text-white py-3 rounded-xl font-bold">Guardar</button>
+                    <button onclick="closeModal()" class="flex-1 bg-gray-100 py-3 rounded-xl font-bold">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ALLERGEN DATA
+        const ALLERGENS = [
+            { id: 'gluten', name: 'Gluten', icon: '🌾', color: '#f59e0b' },
+            { id: 'crustaceans', name: 'Crustáceos', icon: '🦐', color: '#ef4444' },
+            { id: 'eggs', name: 'Huevos', icon: '🥚', color: '#fbbf24' },
+            { id: 'fish', name: 'Pescado', icon: '🐟', color: '#3b82f6' },
+            { id: 'peanuts', name: 'Cacahuetes', icon: '🥜', color: '#92400e' },
+            { id: 'soy', name: 'Soja', icon: '🫘', color: '#10b981' },
+            { id: 'milk', name: 'Lácteos', icon: '🥛', color: '#dbeafe' },
+            { id: 'nuts', name: 'Frutos Secos', icon: '🌰', color: '#78350f' },
+            { id: 'celery', name: 'Apio', icon: '🥬', color: '#84cc16' },
+            { id: 'mustard', name: 'Mostaza', icon: '🟡', color: '#eab308' },
+            { id: 'sesame', name: 'Sésamo', icon: '⚫', color: '#1c1917' },
+            { id: 'sulfites', name: 'Sulfitos', icon: '🧪', color: '#6b7280' },
+            { id: 'lupin', name: 'Altramuces', icon: '🟢', color: '#16a34a' },
+            { id: 'molluscs', name: 'Moluscos', icon: '🐚', color: '#fca5a5' },
+            { id: 'shellfish', name: 'Mariscos', icon: '🦀', color: '#dc2626' }
+        ];
+
+        const defaultDb = {
+            recipes: [], 
+            extras: [], 
+            ingHistory: {}, 
+            sales: [], 
+            clients: [], 
+            dailyLog: {},
+            finances: { 
+                dailyDebt: 0.0,
+                fixedExpenses: [],
+                movements: [] // Nueva estructura para movimientos individuales
+            }, 
+            settings: { 
+                laborPrice: 2.66,
+                bakeryName: "Mi Pastelería",
+                margin: 30,
+                marginApply: 'both'
+            },
+            version: "3.2"
+        };
+
+        // Base de datos local
+        let db = JSON.parse(localStorage.getItem('mhb_bakery_db_v13')) || { ...defaultDb };
+        let currentRecipe = { sections: [], extras: [], id: null };
+        let tempSaleItems = [];
+        let selectedRecipeForSale = null;
+        let salesFilter = 'pending';
+        let editingIngKey = null;
+        let selectedAllergens = [];
+        let selectedAllergensForEdit = [];
+        let editingLogDate = null;
+        let recipeIngAllergens = [];
+        let allergenFilters = JSON.parse(localStorage.getItem('mhb_allergen_filters')) || ALLERGENS.map(a => a.id);
+        let importedData = null;
+        
+        // Variables para navegación por teclado
+        let currentIngSuggestions = [];
+        let currentIngSuggestionIndex = -1;
+        let editingExtraId = null;
+
+        // Variables para drag & drop
+        let draggedIngredient = null;
+        let draggedIngredientSectionId = null;
+        let draggedIngredientIndex = null;
+
+        // =============== FUNCIONES AUXILIARES ===============
+        function saveLocal(markUnsaved = true) {
+            ensureDbStructure();
+            localStorage.setItem('mhb_bakery_db_v13', JSON.stringify(db));
+            localStorage.setItem('mhb_allergen_filters', JSON.stringify(allergenFilters));
+        }
+
+        function ensureDbStructure() {
+            const defaultStructure = defaultDb;
+            for (let key in defaultStructure) {
+                if (defaultStructure.hasOwnProperty(key)) {
+                    if (typeof db[key] === 'undefined') {
+                        db[key] = defaultStructure[key];
+                    } else if (typeof defaultStructure[key] === 'object' && defaultStructure[key] !== null && !Array.isArray(defaultStructure[key])) {
+                        for (let subKey in defaultStructure[key]) {
+                            if (typeof db[key][subKey] === 'undefined') {
+                                db[key][subKey] = defaultStructure[key][subKey];
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (!db.finances) db.finances = { dailyDebt: 0.0, fixedExpenses: [], movements: [] };
+            if (!db.finances.movements) db.finances.movements = [];
+            if (!db.finances.fixedExpenses) db.finances.fixedExpenses = [];
+            if (!db.settings) db.settings = { laborPrice: 2.66, bakeryName: "Mi Pastelería", margin: 30, marginApply: 'both' };
+            if (!db.settings.bakeryName) db.settings.bakeryName = "Mi Pastelería";
+            if (!db.settings.margin) db.settings.margin = 30;
+            if (!db.settings.marginApply) db.settings.marginApply = 'both';
+            if (!db.dailyLog) db.dailyLog = {};
+            if (!db.ingHistory) db.ingHistory = {};
+            if (!db.recipes) db.recipes = [];
+            if (!db.extras) db.extras = [];
+            if (!db.clients) db.clients = [];
+            if (!db.sales) db.sales = [];
+        }
+
+        function initBakeryName() {
+            ensureDbStructure();
+            const bakeryName = db.settings.bakeryName || "Mi Pastelería";
+            document.getElementById('main-bakery-name').textContent = bakeryName;
+            document.getElementById('bakery-name-input').value = bakeryName;
+        }
+
+        function saveBakeryName() {
+            const newName = document.getElementById('bakery-name-input').value.trim();
+            if (newName) {
+                db.settings.bakeryName = newName;
+                saveLocal();
+                initBakeryName();
+                showToast("Nombre actualizado");
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast'); 
+            if (t) {
+                t.innerText = msg; t.style.display = 'block';
+                setTimeout(() => t.style.display = 'none', 3000);
+            }
+        }
+
+        function showView(v) {
+            document.querySelectorAll('#app-view .view').forEach(x => x.classList.remove('active'));
+            const el = document.getElementById(v); 
+            if (el) el.classList.add('active');
+            
+            if(v==='recipes-view') renderRecipeList();
+            if(v==='ingredients-view') { 
+                renderGlobalIngredients(); 
+                selectedAllergens = []; 
+                renderAllergenSelector(); 
+            }
+            if(v==='extras-view') { 
+                renderGlobalExtras(); 
+                clearExtraForm();
+            }
+            if(v==='sales-view') renderSales();
+            if(v==='clients-view') renderClients();
+            if(v==='finances-view') { 
+                ensureDbStructure();
+                renderFinances(); 
+                renderFixedExpenses();
+                updateFinanceDisplay();
+            }
+            if(v==='settings-view') {
+                ensureDbStructure();
+                document.getElementById('global-labor-price').value = db.settings.laborPrice;
+                document.getElementById('bakery-name-input').value = db.settings.bakeryName || "Mi Pastelería";
+                document.getElementById('global-margin').value = db.settings.margin || 30;
+                setGlobalMarginApply(db.settings.marginApply || 'both');
+            }
+            if(v==='recipe-form') {
+                updateRecipeAllergensDisplay();
+                renderRecipeIngAllergenSelector();
+                recipeIngAllergens = [];
+                
+                // Enfocar el primer campo
+                setTimeout(() => document.getElementById('temp-ing-name').focus(), 100);
+            }
+            
+            // Set today's date in forms
+            const today = new Date().toISOString().split('T')[0];
+            if (document.getElementById('sale-date')) document.getElementById('sale-date').value = today;
+            if (document.getElementById('fin-manual-date')) document.getElementById('fin-manual-date').value = today;
+            if (document.getElementById('fixed-expense-start')) document.getElementById('fixed-expense-start').value = today;
+        }
+
+        function updateRecipeAllergensDisplay() {
+            const container = document.getElementById('recipe-allergens-display');
+            if (!container) return;
+            
+            const allergens = new Set();
+            currentRecipe.sections.forEach(section => {
+                section.ings.forEach(ing => {
+                    const ingData = db.ingHistory[ing.name.toLowerCase().trim()];
+                    if (ingData && ingData.allergens) {
+                        ingData.allergens.forEach(allergen => allergens.add(allergen));
+                    }
+                });
+            });
+            
+            if (allergens.size === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic">Sin alérgenos detectados</p>';
+                return;
+            }
+            
+            container.innerHTML = Array.from(allergens).map(id => {
+                const allergen = ALLERGENS.find(a => a.id === id);
+                if (!allergen) return '';
+                return `<span class="allergen-badge">${allergen.icon} ${allergen.name}</span>`;
+            }).join('');
+        }
+
+        function handleEnter(event, nextId) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const nextEl = document.getElementById(nextId);
+                if (nextEl) {
+                    if (nextEl.tagName === 'BUTTON') nextEl.click();
+                    else nextEl.focus();
+                }
+            }
+        }
+
+        function propagatePrices() {
+            ensureDbStructure();
+            const margin = db.settings.margin || 0;
+            const marginApply = db.settings.marginApply || 'both';
+            
+            db.recipes.forEach(r => {
+                const laborCost = (r.laborHours || 0) * db.settings.laborPrice;
+                
+                if(!r.sections) r.sections = [{id:1, name:'Principal', ings: r.ings || []}];
+
+                let costI = 0;
+                r.sections.forEach(sec => {
+                    sec.ings.forEach(i => {
+                        const master = db.ingHistory[i.name.toLowerCase().trim()];
+                        if (master) {
+                            const pPerUnit = master.baseUnit === 'und' ? master.totalCost : master.totalCost / 1000;
+                            i.price = i.qty * pPerUnit;
+                        }
+                        costI += (i.price || 0);
+                    });
+                });
+
+                if (r.extras) {
+                    r.extras.forEach(re => {
+                        const globalEx = db.extras.find(ge => ge.id === re.id);
+                        if (globalEx) {
+                            re.name = globalEx.name;
+                            re.price = globalEx.price;
+                        }
+                    });
+                }
+                
+                const cE = (r.extras || []).reduce((a, b) => a + (b.price || 0), 0);
+                
+                let finalCostI = costI;
+                let finalCostE = cE;
+                
+                // MODIFICADO: Permitir margen 0
+                if (margin > 0) {
+                    if (marginApply === 'ingredients' || marginApply === 'both') {
+                        finalCostI = costI * (1 + margin/100);
+                    }
+                    if (marginApply === 'extras' || marginApply === 'both') {
+                        finalCostE = cE * (1 + margin/100);
+                    }
+                }
+                
+                r.total = finalCostI + finalCostE + laborCost;
+                r.allergens = getRecipeAllergens(r);
+                r.costIngredients = costI;
+                r.costExtras = cE;
+                r.laborCost = laborCost;
+                
+                // CALCULAR BENEFICIO (margen + mano de obra)
+                const marginIng = marginApply === 'ingredients' || marginApply === 'both' ? (costI * (margin/100)) : 0;
+                const marginExt = marginApply === 'extras' || marginApply === 'both' ? (cE * (margin/100)) : 0;
+                r.profit = marginIng + marginExt + laborCost;
+                
+                // GASTOS TOTALES (solo ingredientes + extras, sin margen, sin mano de obra)
+                r.totalExpenses = costI + cE;
+                
+                // PORCENTAJE DE GANANCIA
+                r.profitPercentage = r.totalExpenses > 0 ? (r.profit / r.totalExpenses * 100) : 0;
+                
+                r.marginApplied = margin;
+                r.marginApplyTo = marginApply;
+            });
+            saveLocal();
+            renderRecipeList();
+        }
+
+        function saveLaborPrice() {
+            const v = parseFloat(document.getElementById('global-labor-price').value);
+            if(!isNaN(v)) {
+                db.settings.laborPrice = v;
+                propagatePrices();
+                showToast("Precio por hora actualizado y recetas recalculadas");
+            } else {
+                showToast("Por favor, introduce un número válido");
+            }
+        }
+
+        // =============== MARGEN GLOBAL ===============
+        function setGlobalMarginApply(value) {
+            // Actualizar el input hidden
+            const marginApplyInput = document.getElementById('global-margin-apply');
+            if (marginApplyInput) {
+                marginApplyInput.value = value;
+            }
+            
+            // Actualizar estilos de botones
+            ['global-margin-btn-ingredients', 'global-margin-btn-extras', 'global-margin-btn-both'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) {
+                    if (id === `global-margin-btn-${value}`) {
+                        btn.classList.remove('bg-white', 'text-pink-600');
+                        btn.classList.add('bg-pink-500', 'text-white');
+                    } else {
+                        btn.classList.remove('bg-pink-500', 'text-white');
+                        btn.classList.add('bg-white', 'text-pink-600');
+                    }
+                }
+            });
+        }
+
+        function saveGlobalMargin() {
+            const marginInput = document.getElementById('global-margin').value;
+            const margin = marginInput === '' ? 0 : parseFloat(marginInput);
+            const marginApply = document.getElementById('global-margin-apply').value;
+            
+            if (isNaN(margin) || margin < 0) {
+                showToast("El margen debe ser un número positivo o 0");
+                return;
+            }
+            
+            db.settings.margin = margin;
+            db.settings.marginApply = marginApply;
+            
+            saveLocal();
+            propagatePrices();
+            showToast("Margen global actualizado y propagado a todas las recetas");
+        }
+
+        function getMarginApplyText(applyTo) {
+            switch(applyTo) {
+                case 'ingredients': return 'Ingredientes';
+                case 'extras': return 'Extras';
+                case 'both': return 'Ambos';
+                default: return applyTo;
+            }
+        }
+
+        // =============== DRAG & DROP FUNCTIONS ===============
+        function setupDragAndDrop() {
+            // Eliminar listeners anteriores para evitar duplicados
+            document.querySelectorAll('.ingredient-display').forEach(el => {
+                el.removeEventListener('dragstart', handleDragStart);
+                el.removeEventListener('dragend', handleDragEnd);
+                el.removeEventListener('dragover', handleDragOver);
+                el.removeEventListener('dragenter', handleDragEnter);
+                el.removeEventListener('dragleave', handleDragLeave);
+                el.removeEventListener('drop', handleDrop);
+            });
+            
+            document.querySelectorAll('.section-drop-zone').forEach(el => {
+                el.removeEventListener('dragover', handleDragOver);
+                el.removeEventListener('dragenter', handleDragEnter);
+                el.removeEventListener('dragleave', handleDragLeave);
+                el.removeEventListener('drop', handleDrop);
+            });
+            
+            // Añadir nuevos listeners
+            document.querySelectorAll('.ingredient-display').forEach(el => {
+                el.setAttribute('draggable', 'true');
+                el.addEventListener('dragstart', handleDragStart);
+                el.addEventListener('dragend', handleDragEnd);
+                el.addEventListener('dragover', handleDragOver);
+                el.addEventListener('dragenter', handleDragEnter);
+                el.addEventListener('dragleave', handleDragLeave);
+                el.addEventListener('drop', handleDrop);
+            });
+            
+            document.querySelectorAll('.section-drop-zone').forEach(el => {
+                el.addEventListener('dragover', handleDragOver);
+                el.addEventListener('dragenter', handleDragEnter);
+                el.addEventListener('dragleave', handleDragLeave);
+                el.addEventListener('drop', handleDrop);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedIngredient = this;
+            draggedIngredient.classList.add('dragging');
+            
+            // Encontrar la sección y índice del ingrediente arrastrado
+            const sectionElement = this.closest('.card-section');
+            if (sectionElement) {
+                const sectionId = parseInt(sectionElement.dataset.sectionId);
+                draggedIngredientSectionId = sectionId;
+                
+                const ingredients = Array.from(sectionElement.querySelectorAll('.ingredient-display'));
+                draggedIngredientIndex = ingredients.indexOf(this);
+            }
+            
+            // Añadir datos al evento de arrastre
+            e.dataTransfer.setData('text/plain', this.dataset.ingredientId);
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            document.querySelectorAll('.ingredient-display').forEach(el => {
+                el.classList.remove('dragging', 'drag-over');
+            });
+            document.querySelectorAll('.section-drop-zone').forEach(el => {
+                el.classList.remove('drag-over');
+            });
+            
+            draggedIngredient = null;
+            draggedIngredientSectionId = null;
+            draggedIngredientIndex = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            this.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+            
+            if (!draggedIngredient) return;
+            
+            const dropZone = this;
+            const isDropZone = dropZone.classList.contains('section-drop-zone');
+            const isIngredient = dropZone.classList.contains('ingredient-display');
+            
+            let targetSectionId, targetIndex;
+            
+            if (isDropZone) {
+                // Soltar en una zona de drop
+                const sectionElement = dropZone.closest('.card-section');
+                if (sectionElement) {
+                    targetSectionId = parseInt(sectionElement.dataset.sectionId);
+                    
+                    // Determinar la posición dentro de la sección
+                    const ingredients = Array.from(sectionElement.querySelectorAll('.ingredient-display:not(.dragging)'));
+                    const dropZoneIndex = Array.from(sectionElement.querySelectorAll('.section-drop-zone')).indexOf(dropZone);
+                    
+                    if (dropZoneIndex === 0) {
+                        targetIndex = 0;
+                    } else if (dropZoneIndex === ingredients.length) {
+                        targetIndex = ingredients.length;
+                    } else {
+                        targetIndex = dropZoneIndex;
+                    }
+                    
+                    moveIngredient(draggedIngredientSectionId, draggedIngredientIndex, targetSectionId, targetIndex);
+                }
+            } else if (isIngredient) {
+                // Soltar sobre otro ingrediente
+                const sectionElement = dropZone.closest('.card-section');
+                if (sectionElement) {
+                    targetSectionId = parseInt(sectionElement.dataset.sectionId);
+                    
+                    const ingredients = Array.from(sectionElement.querySelectorAll('.ingredient-display:not(.dragging)'));
+                    targetIndex = ingredients.indexOf(dropZone);
+                    
+                    moveIngredient(draggedIngredientSectionId, draggedIngredientIndex, targetSectionId, targetIndex);
+                }
+            }
+        }
+
+        function moveIngredient(fromSectionId, fromIndex, toSectionId, toIndex) {
+            if (fromSectionId === toSectionId && fromIndex === toIndex) return;
+            
+            // Encontrar las secciones en currentRecipe
+            const fromSection = currentRecipe.sections.find(s => s.id === fromSectionId);
+            const toSection = currentRecipe.sections.find(s => s.id === toSectionId);
+            
+            if (!fromSection || !toSection) return;
+            
+            // Remover el ingrediente de la sección original
+            const [movedIngredient] = fromSection.ings.splice(fromIndex, 1);
+            
+            // Insertar en la nueva posición
+            if (fromSectionId === toSectionId) {
+                // Misma sección, solo reordenar
+                const adjustedToIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
+                fromSection.ings.splice(adjustedToIndex, 0, movedIngredient);
+            } else {
+                // Diferente sección
+                toSection.ings.splice(toIndex, 0, movedIngredient);
+            }
+            
+            updateRecipeUI();
+            showToast("Ingrediente movido");
+        }
+
+        // =============== EXTRAS EDITABLES ===============
+        function saveGlobalExtra() {
+            const n = document.getElementById('ext-name').value.trim();
+            const p = parseFloat(document.getElementById('ext-price').value);
+            const id = document.getElementById('ext-id').value;
+            
+            if(!n || isNaN(p)) {
+                showToast("Faltan datos");
+                return;
+            }
+            
+            if (id) {
+                // Editar extra existente
+                const extraIndex = db.extras.findIndex(e => String(e.id) === String(id));
+                if (extraIndex > -1) {
+                    const oldName = db.extras[extraIndex].name;
+                    db.extras[extraIndex].name = n;
+                    db.extras[extraIndex].price = p;
+                    
+                    // Actualizar en todas las recetas
+                    db.recipes.forEach(recipe => {
+                        if (recipe.extras) {
+                            recipe.extras.forEach(extra => {
+                                if (extra.id === parseInt(id)) {
+                                    extra.name = n;
+                                    extra.price = p;
+                                }
+                            });
+                        }
+                    });
+                    
+                    showToast("Extra actualizado en todas las recetas");
+                }
+            } else {
+                // Nuevo extra
+                const newId = Date.now();
+                db.extras.push({ id: newId, name: n, price: p });
+                showToast("Extra añadido");
+            }
+            
+            propagatePrices();
+            renderGlobalExtras();
+            clearExtraForm();
+        }
+
+        function editExtra(id) {
+            const extra = db.extras.find(e => e.id === id);
+            if (!extra) return;
+            
+            document.getElementById('ext-name').value = extra.name;
+            document.getElementById('ext-price').value = extra.price;
+            document.getElementById('ext-id').value = extra.id;
+            document.getElementById('extra-form-title').innerText = "Editando Extra";
+            document.getElementById('ext-save-btn').innerText = "Actualizar";
+            document.getElementById('ext-cancel-btn').classList.remove('hidden');
+            
+            document.getElementById('ext-name').focus();
+        }
+
+        function clearExtraForm() {
+            document.getElementById('ext-name').value = '';
+            document.getElementById('ext-price').value = '';
+            document.getElementById('ext-id').value = '';
+            document.getElementById('extra-form-title').innerText = "Nuevo Extra";
+            document.getElementById('ext-save-btn').innerText = "Añadir";
+            document.getElementById('ext-cancel-btn').classList.add('hidden');
+        }
+
+        function renderGlobalExtras() { 
+            ensureDbStructure();
+            const list = document.getElementById('global-extras-list'); 
+            if(!list) return; 
+            list.innerHTML = db.extras.map(e => `
+                <div class="bg-white p-3 border flex justify-between items-center capitalize">
+                    <div>
+                        <b>${e.name}</b>
+                        <div class="text-xs text-blue-500">${e.price.toFixed(2)}€</div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="editExtra(${e.id})" class="text-blue-400">✎</button>
+                        <button onclick="askDeleteExtra(${e.id})" class="text-red-400">✕</button>
+                    </div>
+                </div>
+            `).join(''); 
+            const select = document.getElementById('temp-extra-select'); 
+            if(select) select.innerHTML = db.extras.map(e => `<option value="${e.id}">${e.name} (${e.price.toFixed(2)}€)</option>`).join('') || '<option value="">S/E</option>'; 
+        }
+
+        function renderGlobalIngredients() {
+            ensureDbStructure();
+            const searchEl = document.getElementById('ing-search');
+            const q = searchEl ? searchEl.value.toLowerCase() : "";
+            const f = Object.entries(db.ingHistory).filter(([n]) => n.includes(q)).sort((a,b) => a[0].localeCompare(b[0]));
+            const listEl = document.getElementById('global-ings-list');
+            if (listEl) {
+                listEl.innerHTML = f.map(([n, d]) => {
+                    const allergens = d.allergens || [];
+                    const allergenBadges = allergens.map(id => {
+                        const allergen = ALLERGENS.find(a => a.id === id);
+                        return allergen ? `<span class="allergen-badge text-[9px]">${allergen.icon}</span>` : '';
+                    }).join('');
+                    
+                    return `
+                    <div class="bg-white p-4 border shadow-sm capitalize space-y-2">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <b>${n}</b>
+                                ${d.brand ? `<span class="text-[10px] text-gray-500 block uppercase tracking-wide">${d.brand}</span>` : ''}
+                                <small class="text-pink-400 uppercase">${d.totalCost.toFixed(2)}€ / ${d.baseUnit}</small>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openEditIngModal('${n}')" class="edit-icon-btn" title="Editar maestro">✎</button>
+                                <button onclick="askDeleteMasterIng('${n}')" class="text-red-400 text-sm hover:text-red-600" title="Eliminar">✕</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1 mb-2">
+                            ${allergenBadges || '<span class="text-[10px] text-gray-400 italic">Sin alérgenos</span>'}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function addManualMasterIng() {
+            const n = document.getElementById('master-ing-form-name').value.trim().toUpperCase(), 
+                  brand = document.getElementById('master-ing-form-brand').value.trim().toUpperCase(),
+                  q = parseFloat(document.getElementById('master-ing-form-qty').value), 
+                  u = document.getElementById('master-ing-form-unit').value, 
+                  p = parseFloat(document.getElementById('master-ing-form-price').value);
+            
+            if(!n || isNaN(q) || isNaN(p)) {
+                showToast("Faltan datos obligatorios");
+                return;
+            }
+            
+            let bP = 0, bU = '';
+            if (u === 'kg' || u === 'lt') { bP = p / q; bU = u; }
+            else if (u === 'gr' || u === 'ml') { bP = (p / q) * 1000; bU = (u === 'gr' ? 'kg' : 'lt'); }
+            else if (u === 'und') { bP = p / q; bU = 'und'; }
+            
+            db.ingHistory[n.toLowerCase()] = { 
+                totalCost: bP, 
+                totalQty: bU === 'und' ? 1 : 1000, 
+                baseUnit: bU, 
+                originalQty: q, 
+                originalPrice: p, 
+                originalUnit: u, 
+                brand: brand,
+                allergens: [...selectedAllergens]
+            };
+            
+            propagatePrices(); 
+            renderGlobalIngredients();
+            
+            ['master-ing-form-name','master-ing-form-brand','master-ing-form-qty','master-ing-form-price'].forEach(id => document.getElementById(id).value = '');
+            selectedAllergens = [];
+            renderAllergenSelector();
+            showToast("✅ Ingrediente guardado con alérgenos");
+        }
+
+        function openEditIngModal(n) {
+            editingIngKey = n.toLowerCase();
+            const d = db.ingHistory[editingIngKey];
+            document.getElementById('edit-ing-name-input').value = n.toUpperCase();
+            document.getElementById('edit-ing-brand-input').value = d.brand || '';
+            document.getElementById('edit-ing-qty-input').value = d.originalQty || 1;
+            document.getElementById('edit-ing-unit-input').value = d.originalUnit || d.baseUnit;
+            document.getElementById('edit-ing-price-input').value = d.originalPrice || d.totalCost;
+            
+            selectedAllergensForEdit = [...(d.allergens || [])];
+            renderEditAllergenSelector();
+            
+            document.getElementById('modal-edit-ing').classList.add('active');
+        }
+
+        function saveIngEdits() {
+            const n = document.getElementById('edit-ing-name-input').value.trim().toUpperCase(), 
+                  brand = document.getElementById('edit-ing-brand-input').value.trim().toUpperCase(),
+                  q = parseFloat(document.getElementById('edit-ing-qty-input').value), 
+                  u = document.getElementById('edit-ing-unit-input').value, 
+                  p = parseFloat(document.getElementById('edit-ing-price-input').value);
+            
+            if(!n || isNaN(q) || isNaN(p)) {
+                showToast("Faltan datos obligatorios");
+                return;
+            }
+            
+            const existingAllergens = [...selectedAllergensForEdit];
+            
+            const oldKey = editingIngKey;
+            const newKey = n.toLowerCase();
+            
+            if (oldKey !== newKey) {
+                db.recipes.forEach(recipe => {
+                    recipe.sections.forEach(section => {
+                        section.ings.forEach(ing => {
+                            if (ing.name.toLowerCase() === oldKey) {
+                                ing.name = n;
+                            }
+                        });
+                    });
+                });
+                
+                delete db.ingHistory[oldKey];
+            }
+            
+            let bP = 0, bU = '';
+            if (u === 'kg' || u === 'lt') { bP = p / q; bU = u; }
+            else if (u === 'gr' || u === 'ml') { bP = (p / q) * 1000; bU = (u === 'gr' ? 'kg' : 'lt'); }
+            else if (u === 'und') { bP = p / q; bU = 'und'; }
+            
+            db.ingHistory[newKey] = { 
+                totalCost: bP, 
+                totalQty: bU === 'und' ? 1 : 1000, 
+                baseUnit: bU, 
+                originalQty: q, 
+                originalPrice: p, 
+                originalUnit: u, 
+                brand: brand,
+                allergens: existingAllergens 
+            };
+            
+            propagatePrices();
+            saveLocal();
+            closeModal();
+            renderGlobalIngredients();
+            showToast("Ingrediente actualizado y recetas recalculadas");
+            
+            selectedAllergensForEdit = [];
+        }
+
+        function suggestPrice() {
+            const nameInput = document.getElementById('temp-ing-name').value.toLowerCase().trim();
+            const qtyInput = parseFloat(document.getElementById('temp-ing-qty').value);
+            const unitSelect = document.getElementById('temp-ing-unit').value;
+            const priceInput = document.getElementById('temp-ing-price');
+            const detailsContainer = document.getElementById('ingredient-details');
+            
+            if (db.ingHistory[nameInput]) {
+                const h = db.ingHistory[nameInput];
+                let result = 0;
+                if (unitSelect === 'gr' || unitSelect === 'ml') result = (h.totalCost / 1000) * qtyInput;
+                else if (unitSelect === 'kg' || unitSelect === 'lt') result = h.totalCost * qtyInput;
+                else if (unitSelect === 'und') result = h.totalCost * qtyInput;
+                priceInput.value = result.toFixed(2);
+                
+                if (detailsContainer) {
+                    detailsContainer.classList.remove('hidden');
+                    document.getElementById('selected-ing-brand').textContent = h.brand || 'Sin marca';
+                    document.getElementById('selected-ing-info').textContent = 
+                        `${h.originalQty} ${h.originalUnit} por ${h.originalPrice.toFixed(2)}€`;
+                    
+                    const allergensContainer = document.getElementById('selected-ing-allergens');
+                    if (allergensContainer) {
+                        allergensContainer.innerHTML = '';
+                        if (h.allergens && h.allergens.length > 0) {
+                            h.allergens.forEach(allergenId => {
+                                const allergen = ALLERGENS.find(a => a.id === allergenId);
+                                if (allergen) {
+                                    allergensContainer.innerHTML += `<span title="${allergen.name}">${allergen.icon}</span>`;
+                                }
+                            });
+                        } else {
+                            allergensContainer.innerHTML = '<span class="text-xs text-gray-500">Sin alérgenos</span>';
+                        }
+                    }
+                }
+            } else {
+                if (detailsContainer) detailsContainer.classList.add('hidden');
+            }
+            updateCalc();
+        }
+
+        // =============== NAVEGACIÓN POR TECLADO EN RECETAS ===============
+        function handleIngKeydown(event) {
+            const box = document.getElementById('ing-suggestions');
+            
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                if (currentIngSuggestions.length > 0) {
+                    currentIngSuggestionIndex = (currentIngSuggestionIndex + 1) % currentIngSuggestions.length;
+                    updateSuggestionHighlight();
+                }
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (currentIngSuggestions.length > 0) {
+                    currentIngSuggestionIndex = (currentIngSuggestionIndex - 1 + currentIngSuggestions.length) % currentIngSuggestions.length;
+                    updateSuggestionHighlight();
+                }
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+                if (currentIngSuggestionIndex >= 0 && currentIngSuggestions.length > 0) {
+                    selectSuggestedIng(currentIngSuggestions[currentIngSuggestionIndex]);
+                } else {
+                    document.getElementById('temp-ing-brand').focus();
+                }
+            } else if (event.key === 'Escape') {
+                box.classList.add('hidden');
+                currentIngSuggestions = [];
+                currentIngSuggestionIndex = -1;
+            }
+        }
+
+        function updateSuggestionHighlight() {
+            const items = document.querySelectorAll('#ing-suggestions div');
+            items.forEach((item, index) => {
+                if (index === currentIngSuggestionIndex) {
+                    item.classList.add('active');
+                    item.scrollIntoView({ block: 'nearest' });
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        function handleIngSearch() { 
+            const v = document.getElementById('temp-ing-name').value.toLowerCase().trim(), 
+                  box = document.getElementById('ing-suggestions'); 
+            if(v.length < 1) { 
+                box.classList.add('hidden'); 
+                currentIngSuggestions = [];
+                currentIngSuggestionIndex = -1;
+                return; 
+            } 
+            ensureDbStructure();
+            currentIngSuggestions = Object.keys(db.ingHistory).filter(k => k.includes(v)).sort(); 
+            if(currentIngSuggestions.length > 0) { 
+                box.innerHTML = currentIngSuggestions.map((n, index) => {
+                    const ing = db.ingHistory[n];
+                    return `<div class="p-3 border-b hover:bg-pink-50 cursor-pointer text-sm ${index === currentIngSuggestionIndex ? 'active' : ''}" onclick="selectSuggestedIng('${n}')">
+                        <div class="font-bold uppercase">${n}</div>
+                        <div class="text-xs text-gray-500">${ing.brand || 'Sin marca'} • ${ing.totalCost.toFixed(2)}€/${ing.baseUnit}</div>
+                    </div>`;
+                }).join(''); 
+                box.classList.remove('hidden');
+                currentIngSuggestionIndex = currentIngSuggestions.length > 0 ? 0 : -1;
+                updateSuggestionHighlight();
+            } else {
+                box.classList.add('hidden');
+                currentIngSuggestionIndex = -1;
+            } 
+        }
+
+        function selectSuggestedIng(n) { 
+            ensureDbStructure();
+            const h = db.ingHistory[n]; 
+            document.getElementById('temp-ing-name').value = n.toUpperCase(); 
+            document.getElementById('temp-ing-brand').value = h.brand || '';
+            document.getElementById('temp-ing-unit').value = h.baseUnit === 'kg' ? 'gr' : (h.baseUnit === 'lt' ? 'ml' : 'und'); 
+            document.getElementById('ing-suggestions').classList.add('hidden'); 
+            currentIngSuggestions = [];
+            currentIngSuggestionIndex = -1;
+            
+            recipeIngAllergens = [...(h.allergens || [])];
+            renderRecipeIngAllergenSelector();
+            
+            suggestPrice(); 
+            document.getElementById('temp-ing-brand').focus(); 
+        }
+
+        function addSection() {
+            const id = Date.now();
+            currentRecipe.sections.push({ id: id, name: "Nueva Sección", ings: [] });
+            updateRecipeUI();
+        }
+
+        function renameSection(id, newName) {
+            const sec = currentRecipe.sections.find(s => s.id === id);
+            if(sec) sec.name = newName;
+            updateRecipeUI();
+        }
+
+        function deleteSection(id) {
+            if(confirm("¿Borrar sección y sus ingredientes?")) {
+                currentRecipe.sections = currentRecipe.sections.filter(s => s.id !== id);
+                updateRecipeUI();
+            }
+        }
+
+        function addIngToRecipe() {
+            const n = document.getElementById('temp-ing-name').value.trim().toUpperCase();
+            const brand = document.getElementById('temp-ing-brand').value.trim().toUpperCase();
+            const q = parseFloat(document.getElementById('temp-ing-qty').value);
+            const p = parseFloat(document.getElementById('temp-ing-price').value);
+            const u = document.getElementById('temp-ing-unit').value;
+            const targetSecId = document.getElementById('temp-ing-target-section').value;
+
+            if (!n || isNaN(q) || isNaN(p) || !targetSecId) {
+                showToast("Faltan datos o sección");
+                return;
+            }
+
+            const ingKey = n.toLowerCase();
+            if (!db.ingHistory[ingKey]) {
+                let bP = 0, bU = '';
+                if (u === 'kg' || u === 'lt') { 
+                    bP = p / q; 
+                    bU = u; 
+                } else if (u === 'gr' || u === 'ml') { 
+                    bP = (p / q) * 1000; 
+                    bU = (u === 'gr' ? 'kg' : 'lt'); 
+                } else if (u === 'und') { 
+                    bP = p / q; 
+                    bU = 'und'; 
+                }
+                
+                db.ingHistory[ingKey] = { 
+                    totalCost: bP, 
+                    totalQty: bU === 'und' ? 1 : 1000, 
+                    baseUnit: bU, 
+                    originalQty: q, 
+                    originalPrice: p, 
+                    originalUnit: u, 
+                    brand: brand,
+                    allergens: [...recipeIngAllergens]
+                };
+                
+                propagatePrices();
+                renderGlobalIngredients();
+                showToast("✅ Ingrediente añadido al maestro");
+            } else {
+                const existingIng = db.ingHistory[ingKey];
+                if (brand && brand !== existingIng.brand) {
+                    existingIng.brand = brand;
+                }
+                if (recipeIngAllergens.length > 0) {
+                    existingIng.allergens = [...new Set([...(existingIng.allergens || []), ...recipeIngAllergens])];
+                }
+                saveLocal();
+            }
+
+            const section = currentRecipe.sections.find(s => String(s.id) === String(targetSecId));
+            if(section) {
+                const masterIng = db.ingHistory[ingKey];
+                section.ings.push({ 
+                    bId: Date.now(), 
+                    name: n, 
+                    qty: q, 
+                    unit: u, 
+                    price: p,
+                    brand: brand || (masterIng ? masterIng.brand : ''),
+                    allergens: [...recipeIngAllergens]
+                });
+                updateRecipeUI();
+                updateRecipeAllergensDisplay();
+                
+                ['temp-ing-name', 'temp-ing-brand', 'temp-ing-qty', 'temp-ing-price'].forEach(id => document.getElementById(id).value = '');
+                const detailsContainer = document.getElementById('ingredient-details');
+                if (detailsContainer) detailsContainer.classList.add('hidden');
+                recipeIngAllergens = [];
+                renderRecipeIngAllergenSelector();
+                
+                // Volver al inicio del flujo
+                document.getElementById('temp-ing-name').focus();
+                showToast("Ingrediente añadido a la receta");
+            }
+        }
+
+        function updateCalc() {
+            const margin = db.settings.margin || 0;
+            const marginApply = db.settings.marginApply || 'both';
+            
+            let sI = 0;
+            currentRecipe.sections.forEach(sec => {
+                sI += sec.ings.reduce((a, b) => a + (b.price || 0), 0);
+            });
+
+            const sE = (currentRecipe.extras || []).reduce((a, b) => a + (b.price || 0), 0);
+            const lH = (parseFloat(document.getElementById('recipe-labor-h').value) || 0) + ((parseFloat(document.getElementById('recipe-labor-m').value) || 0) / 60);
+            const lC = lH * db.settings.laborPrice;
+            
+            let finalCostI = sI;
+            let finalCostE = sE;
+            
+            if (margin > 0) {
+                if (marginApply === 'ingredients' || marginApply === 'both') {
+                    finalCostI = sI * (1 + margin/100);
+                }
+                if (marginApply === 'extras' || marginApply === 'both') {
+                    finalCostE = sE * (1 + margin/100);
+                }
+            }
+            
+            const total = finalCostI + finalCostE + lC;
+            document.getElementById('res-total').innerText = total.toFixed(2) + '€';
+        }
+
+        function updateRecipeUI() {
+            const container = document.getElementById('recipe-sections-container');
+            const targetSelect = document.getElementById('temp-ing-target-section');
+            
+            const savedSel = targetSelect.value;
+            targetSelect.innerHTML = currentRecipe.sections.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            if(savedSel && currentRecipe.sections.find(s=>String(s.id)===String(savedSel))) targetSelect.value = savedSel;
+
+            container.innerHTML = currentRecipe.sections.map(sec => {
+                const sectionId = sec.id;
+                const ingredientsHtml = sec.ings.map((i, idx) => {
+                    const ingData = db.ingHistory[i.name.toLowerCase().trim()];
+                    const allergens = ingData?.allergens || [];
+                    const allergenIcons = allergens.map(id => {
+                        const allergen = ALLERGENS.find(a => a.id === id);
+                        return allergen ? `<span title="${allergen.name}" class="text-sm">${allergen.icon}</span>` : '';
+                    }).join('');
+                    
+                    return `
+                    <div class="section-drop-zone empty"></div>
+                    <div class="ingredient-display" data-ingredient-id="${i.bId}">
+                        <div class="ingredient-header">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="drag-handle" title="Arrastrar para reordenar">☰</span>
+                                    <b>${i.name}</b>
+                                    ${i.brand ? `<span class="ingredient-badge">${i.brand}</span>` : ''}
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">
+                                    ${i.qty}${i.unit} • ${(i.price || 0).toFixed(2)}€
+                                </div>
+                            </div>
+                            <div class="flex gap-1">
+                                ${allergenIcons}
+                            </div>
+                        </div>
+                        <div class="move-buttons">
+                            <button onclick="removeIng(${sec.id}, ${i.bId})" class="move-btn text-red-500">✕ Eliminar</button>
+                        </div>
+                    </div>`;
+                }).join('');
+                
+                // Añadir una zona de drop al final
+                const dropZoneEnd = `<div class="section-drop-zone empty"></div>`;
+                
+                return `
+                <div class="card-section" data-section-id="${sectionId}">
+                    <div class="section-header">
+                        <input type="text" value="${sec.name}" class="bg-transparent border-none p-0 font-bold text-pink-800 w-2/3 focus:bg-white focus:px-2 rounded" onchange="renameSection(${sectionId}, this.value)">
+                        <button onclick="deleteSection(${sectionId})" class="text-xs text-red-400 border border-red-200 px-2 py-1 rounded hover:bg-red-50">Borrar Secc.</button>
+                    </div>
+                    <div class="p-2 space-y-1 bg-white">
+                        ${sec.ings.length === 0 ? `
+                            <div class="section-drop-zone empty">
+                                <p class="drop-here">Suelta aquí ingredientes de otras secciones</p>
+                                <p class="text-xs text-gray-300 text-center italic">Añade ingredientes aquí</p>
+                            </div>
+                        ` : ingredientsHtml + dropZoneEnd}
+                    </div>
+                    <div class="bg-pink-50 px-2 py-1 text-right text-[10px] font-bold text-pink-400">
+                        Subtotal: ${sec.ings.reduce((a,b)=>a+(b.price||0),0).toFixed(2)}€
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('recipe-extras-added').innerHTML = (currentRecipe.extras || []).map(e => `<div class="flex justify-between bg-white p-2 rounded border border-blue-100 text-[10px]"><span><b>${e.name}</b></span><span>${(e.price || 0).toFixed(2)}€ <button onclick="removeExtra(${e.bId})" class="text-red-400">✕</button></span></div>`).join('');
+            updateCalc();
+            updateRecipeAllergensDisplay();
+            
+            // Configurar drag & drop después de actualizar la UI
+            setTimeout(setupDragAndDrop, 100);
+        }
+
+        function removeIng(secId, ingId) { 
+            const sec = currentRecipe.sections.find(s => s.id === secId);
+            if(sec) {
+                sec.ings = sec.ings.filter(x => x.bId !== ingId); 
+                updateRecipeUI(); 
+            }
+        }
+        
+        function removeExtra(id) { 
+            currentRecipe.extras = currentRecipe.extras.filter(x => x.bId !== id); 
+            updateRecipeUI(); 
+        }
+        
+        function addExtraToRecipe() { 
+            const id = document.getElementById('temp-extra-select').value, ex = db.extras.find(e => String(e.id) === String(id)); 
+            if (ex) { 
+                currentRecipe.extras.push({ ...ex, bId: Date.now() }); 
+                updateRecipeUI(); 
+            } 
+        }
+        
+        function saveRecipe() {
+            const n = document.getElementById('recipe-name').value.trim().toUpperCase();
+            
+            if(!n) {
+                showToast("Falta nombre de la receta");
+                return;
+            }
+            
+            const lH = (parseFloat(document.getElementById('recipe-labor-h').value) || 0) + ((parseFloat(document.getElementById('recipe-labor-m').value) || 0) / 60);
+            
+            const recipeAllergens = getRecipeAllergens(currentRecipe);
+            const margin = db.settings.margin || 0;
+            const marginApply = db.settings.marginApply || 'both';
+            
+            const rD = { 
+                id: currentRecipe.id || Date.now(), 
+                name: n, 
+                sections: [...currentRecipe.sections],
+                extras: [...(currentRecipe.extras || [])], 
+                laborHours: lH, 
+                laborCost: lH * db.settings.laborPrice, 
+                procedure: document.getElementById('recipe-procedure').value, 
+                total: parseFloat(document.getElementById('res-total').innerText),
+                allergens: recipeAllergens,
+                marginApplied: margin,
+                marginApplyTo: marginApply
+            };
+            
+            // Calcular costos y ganancias
+            let costI = 0;
+            rD.sections.forEach(sec => {
+                costI += sec.ings.reduce((a, b) => a + (b.price || 0), 0);
+            });
+            const costE = (rD.extras || []).reduce((a, b) => a + (b.price || 0), 0);
+            rD.costIngredients = costI;
+            rD.costExtras = costE;
+            
+            // Calcular gastos totales (ingredientes + extras)
+            rD.totalExpenses = costI + costE;
+            
+            // Calcular beneficio (margen + mano de obra)
+            const marginIng = marginApply === 'ingredients' || marginApply === 'both' ? (costI * (margin/100)) : 0;
+            const marginExt = marginApply === 'extras' || marginApply === 'both' ? (costE * (margin/100)) : 0;
+            rD.profit = marginIng + marginExt + rD.laborCost;
+            
+            // Calcular porcentaje de ganancia
+            rD.profitPercentage = rD.totalExpenses > 0 ? (rD.profit / rD.totalExpenses * 100) : 0;
+            
+            if(currentRecipe.id) db.recipes = db.recipes.map(r => r.id === rD.id ? rD : r); 
+            else db.recipes.push(rD);
+            
+            saveLocal(); 
+            showView('recipes-view'); 
+            showToast("Receta guardada"); 
+            updateRecipeCount();
+        }
+
+        function openRecipeForm() { 
+            currentRecipe = {
+                sections: [{id: Date.now(), name: "Principal", ings: []}], 
+                extras: [], 
+                id: null
+            }; 
+            
+            ['recipe-name','recipe-labor-h','recipe-labor-m','recipe-procedure'].forEach(id => document.getElementById(id).value = ''); 
+            updateRecipeUI(); 
+            renderGlobalExtras(); 
+            showView('recipe-form'); 
+        }
+
+        function editRecipe(id) { 
+            const r = db.recipes.find(x => x.id === id); 
+            const loadedSections = r.sections || [{id: Date.now(), name: "Principal", ings: r.ings || []}];
+            
+            currentRecipe = { 
+                ...r, 
+                sections: JSON.parse(JSON.stringify(loadedSections)), 
+                extras: [...(r.extras || [])]
+            }; 
+            
+            document.getElementById('recipe-name').value = r.name; 
+            document.getElementById('recipe-labor-h').value = Math.floor(r.laborHours || 0); 
+            document.getElementById('recipe-labor-m').value = Math.round(((r.laborHours || 0) % 1) * 60); 
+            document.getElementById('recipe-procedure').value = r.procedure||''; 
+            updateRecipeUI(); 
+            showView('recipe-form'); 
+        }
+
+        function renderRecipeList() {
+            ensureDbStructure();
+            const searchEl = document.getElementById('recipe-search');
+            const q = searchEl ? searchEl.value.toLowerCase() : "";
+            
+            const filteredRecipes = db.recipes.filter(r => {
+                if (q && !r.name.toLowerCase().includes(q)) return false;
+                
+                const recipeAllergens = r.allergens || [];
+                const hasHiddenAllergen = recipeAllergens.some(allergen => !allergenFilters.includes(allergen));
+                return !hasHiddenAllergen;
+            }).sort((a, b) => a.name.localeCompare(b.name));
+            
+            const listEl = document.getElementById('recipe-list');
+            if (listEl) {
+                listEl.innerHTML = filteredRecipes.map(r => {
+                    const sections = r.sections || [{name: '', ings: r.ings || []}];
+                    let allIngsHtml = '';
+                    sections.forEach(sec => {
+                        if(sec.ings.length > 0) {
+                            allIngsHtml += `<div class="mb-2"><div class="text-[9px] font-bold text-pink-400 uppercase mb-1 bg-pink-50 px-1 inline-block rounded">${sec.name}</div>`;
+                            allIngsHtml += sec.ings.map(i => {
+                                const ingData = db.ingHistory[i.name.toLowerCase().trim()];
+                                const allergens = ingData?.allergens || [];
+                                const allergenIcons = allergens.map(id => {
+                                    const allergen = ALLERGENS.find(a => a.id === id);
+                                    return allergen ? `<span title="${allergen.name}" class="text-[8px]">${allergen.icon}</span>` : '';
+                                }).join('');
+                                
+                                return `<div class="flex justify-between text-[11px] border-b border-pink-100 pb-1"><span>${i.name} ${i.brand ? `(${i.brand})` : ''} (${i.qty}${i.unit}) ${allergenIcons}</span><b>${((i.price || 0)).toFixed(2)}€</b></div>`;
+                            }).join('');
+                            allIngsHtml += `</div>`;
+                        }
+                    });
+                    
+                    const recipeAllergens = r.allergens || [];
+                    const allergenBadges = recipeAllergens.map(id => {
+                        const allergen = ALLERGENS.find(a => a.id === id);
+                        return allergen ? `<span class="allergen-badge text-[8px]">${allergen.icon}</span>` : '';
+                    }).join('');
+
+                    // Calcular costos si no están en la receta
+                    const costI = r.costIngredients || 0;
+                    const costE = r.costExtras || 0;
+                    const laborCost = r.laborCost || 0;
+                    const profit = r.profit || 0;
+                    const totalExpenses = r.totalExpenses || (costI + costE);
+                    const profitPercentage = r.profitPercentage || 0;
+                    const marginApplied = r.marginApplied || 0;
+                    const marginApplyTo = r.marginApplyTo || 'both';
+                    
+                    let marginBadgeClass = 'margin-both';
+                    if (marginApplyTo === 'ingredients') marginBadgeClass = 'margin-ing';
+                    if (marginApplyTo === 'extras') marginBadgeClass = 'margin-ext';
+                    
+                    const marginText = marginApplied === 0 ? 'Sin margen' : `${marginApplied}% (${getMarginApplyText(marginApplyTo)})`;
+                    const profitClass = profit > 0 ? 'profit-positive' : (profit < 0 ? 'profit-negative' : 'profit-zero');
+                    const percentageClass = profitPercentage > 0 ? 'percentage-positive' : (profitPercentage < 0 ? 'percentage-negative' : 'percentage-zero');
+
+                    return `
+                    <div class="bg-white rounded-3xl shadow-sm border border-pink-50 overflow-hidden">
+                        <div class="p-5 flex justify-between items-center cursor-pointer" onclick="toggleDetails(${r.id})">
+                            <div class="space-y-1">
+                                <h3 class="font-bold uppercase text-gray-700 text-sm">${r.name}</h3>
+                                <div class="flex items-center gap-2">
+                                    ${allergenBadges}
+                                </div>
+                                <div class="margin-info">
+                                    <span class="margin-badge ${marginBadgeClass}">${marginText}</span>
+                                    <div class="cost-breakdown">
+                                        Costo: ${(costI + costE + laborCost).toFixed(2)}€ (Ing: ${costI.toFixed(2)}€ + Ext: ${costE.toFixed(2)}€ + Mano: ${laborCost.toFixed(2)}€)
+                                    </div>
+                                    <div class="profit-display ${profitClass}">
+                                        Ganancia: ${profit.toFixed(2)}€
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-xl font-bold text-pink-500">${r.total.toFixed(2)}€</p>
+                        </div>
+                        <div id="details-${r.id}" class="recipe-details bg-gray-50 px-5">
+                            <div class="py-5 border-t space-y-4">
+                                <div class="profit-summary">
+                                    <div class="profit-row">
+                                        <span class="profit-label">Gastos totales (Ing+Ext):</span>
+                                        <span class="profit-value">${totalExpenses.toFixed(2)}€</span>
+                                    </div>
+                                    <div class="profit-row">
+                                        <span class="profit-label">Beneficio (Margen+Mano obra):</span>
+                                        <span class="profit-value ${profit >= 0 ? 'text-green-600' : 'text-red-600'}">${profit >= 0 ? '+' : ''}${profit.toFixed(2)}€</span>
+                                    </div>
+                                    <div class="profit-row">
+                                        <span class="profit-label">Porcentaje de ganancia:</span>
+                                        <span class="profit-percentage ${percentageClass}">${profitPercentage.toFixed(1)}%</span>
+                                    </div>
+                                </div>
+                                <div class="card-ing p-4 rounded-2xl shadow-sm space-y-2"><h4 class="font-bold text-pink-700 text-[10px] uppercase">🍰 Ingredientes</h4>
+                                    <div class="space-y-1">${allIngsHtml}</div>
+                                </div>
+                                ${r.extras && r.extras.length > 0 ? `<div class="card-extra p-4 rounded-2xl shadow-sm space-y-2"><h4 class="font-bold text-blue-700 text-[10px] uppercase">📦 Extras</h4><div class="space-y-1">${r.extras.map(e => `<div class="flex justify-between text-[11px] pb-1"><span>${e.name}</span><b>${(e.price || 0).toFixed(2)}€</b></div>`).join('')}</div></div>` : ''}
+                                <div class="card-labor p-4 rounded-2xl shadow-sm flex justify-between font-bold text-[11px]"><span class="text-green-700">⏱️ Tiempo: ${Math.floor(r.laborHours || 0)}h ${Math.round(((r.laborHours || 0) % 1) * 60)}m</span><span class="text-green-600">${(r.laborCost || 0).toFixed(2)}€</span></div>
+                                <div class="flex gap-2"><button onclick="editRecipe(${r.id})" class="flex-1 bg-gray-800 text-white py-3 rounded-2xl font-bold text-xs uppercase">Editar</button><button onclick="askDelete(${r.id},'recipe')" class="bg-red-50 text-red-500 px-6 rounded-2xl font-bold">✕</button></div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            updateRecipeCount();
+        }
+
+        function toggleDetails(id) {
+            const el = document.getElementById(`details-${id}`);
+            if (el) {
+                const isOpen = el.classList.contains('open');
+                document.querySelectorAll('.recipe-details').forEach(d => d.classList.remove('open'));
+                if(!isOpen) el.classList.add('open');
+            }
+        }
+        
+        function toggleFormProcedure() { 
+            const c = document.getElementById('form-procedure-container'); 
+            if (c) c.classList.toggle('hidden'); 
+        }
+
+        function getRecipeAllergens(recipe) {
+            const allergens = new Set();
+            
+            const sections = recipe.sections || [{ings: recipe.ings || []}];
+            sections.forEach(section => {
+                section.ings.forEach(ing => {
+                    const ingData = db.ingHistory[ing.name.toLowerCase().trim()];
+                    if (ingData && ingData.allergens) {
+                        ingData.allergens.forEach(allergen => allergens.add(allergen));
+                    }
+                });
+            });
+            
+            return Array.from(allergens);
+        }
+
+        // =============== ALÉRGENOS ===============
+        function renderAllergenFilters() {
+            const container = document.getElementById('allergen-filters');
+            if (!container) return;
+            
+            container.innerHTML = ALLERGENS.map(allergen => {
+                const isActive = allergenFilters.includes(allergen.id);
+                return `
+                    <div class="allergen-filter-icon ${isActive ? 'active' : 'disabled'}" 
+                         onclick="toggleAllergenFilter('${allergen.id}')"
+                         title="${allergen.name}">
+                        ${allergen.icon}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleAllergenFilter(allergenId) {
+            const index = allergenFilters.indexOf(allergenId);
+            if (index === -1) {
+                allergenFilters.push(allergenId);
+            } else {
+                allergenFilters.splice(index, 1);
+            }
+            saveLocal();
+            renderAllergenFilters();
+            renderRecipeList();
+            showToast(`Filtro ${allergenFilters.includes(allergenId) ? 'activado' : 'desactivado'}`);
+        }
+
+        function resetAllergenFilters() {
+            allergenFilters = ALLERGENS.map(a => a.id);
+            saveLocal();
+            renderAllergenFilters();
+            renderRecipeList();
+            showToast("Mostrando todas las recetas");
+        }
+
+        function renderAllergenSelector() {
+            const container = document.getElementById('allergen-selector');
+            if (!container) return;
+            
+            container.innerHTML = ALLERGENS.map(allergen => `
+                <div class="allergen-icon ${selectedAllergens.includes(allergen.id) ? 'active' : ''}" 
+                     onclick="toggleAllergenSelection('${allergen.id}')"
+                     style="background-color: ${allergen.color}20; border-color: ${selectedAllergens.includes(allergen.id) ? allergen.color : 'transparent'}"
+                     title="${allergen.name}">
+                    ${allergen.icon}
+                </div>
+            `).join('');
+            
+            updateSelectedAllergensDisplay();
+        }
+
+        function renderEditAllergenSelector() {
+            const container = document.getElementById('edit-allergen-selector');
+            if (!container) return;
+            
+            container.innerHTML = ALLERGENS.map(allergen => `
+                <div class="allergen-icon ${selectedAllergensForEdit.includes(allergen.id) ? 'active' : ''}" 
+                     onclick="toggleEditAllergenSelection('${allergen.id}')"
+                     style="background-color: ${allergen.color}20; border-color: ${selectedAllergensForEdit.includes(allergen.id) ? allergen.color : 'transparent'}"
+                     title="${allergen.name}">
+                    ${allergen.icon}
+                </div>
+            `).join('');
+            
+            updateEditSelectedAllergensDisplay();
+        }
+
+        function toggleAllergenSelection(allergenId) {
+            const index = selectedAllergens.indexOf(allergenId);
+            if (index === -1) {
+                selectedAllergens.push(allergenId);
+            } else {
+                selectedAllergens.splice(index, 1);
+            }
+            renderAllergenSelector();
+        }
+
+        function toggleEditAllergenSelection(allergenId) {
+            const index = selectedAllergensForEdit.indexOf(allergenId);
+            if (index === -1) {
+                selectedAllergensForEdit.push(allergenId);
+            } else {
+                selectedAllergensForEdit.splice(index, 1);
+            }
+            renderEditAllergenSelector();
+        }
+
+        function updateSelectedAllergensDisplay() {
+            const container = document.getElementById('selected-allergens-display');
+            if (!container) return;
+            
+            if (selectedAllergens.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic">Sin alérgenos seleccionados</p>';
+                return;
+            }
+            
+            container.innerHTML = selectedAllergens.map(id => {
+                const allergen = ALLERGENS.find(a => a.id === id);
+                return `<span class="allergen-badge">${allergen.icon} ${allergen.name}</span>`;
+            }).join('');
+        }
+
+        function updateEditSelectedAllergensDisplay() {
+            const container = document.getElementById('edit-selected-allergens-display');
+            if (!container) return;
+            
+            if (selectedAllergensForEdit.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic">Sin alérgenos seleccionados</p>';
+                return;
+            }
+            
+            container.innerHTML = selectedAllergensForEdit.map(id => {
+                const allergen = ALLERGENS.find(a => a.id === id);
+                return `<span class="allergen-badge">${allergen.icon} ${allergen.name}</span>`;
+            }).join('');
+        }
+
+        function renderRecipeIngAllergenSelector() {
+            const container = document.getElementById('recipe-ing-allergen-selector');
+            if (!container) return;
+            
+            container.innerHTML = ALLERGENS.map(allergen => `
+                <div class="allergen-icon ${recipeIngAllergens.includes(allergen.id) ? 'active' : ''}" 
+                     onclick="toggleRecipeIngAllergen('${allergen.id}')"
+                     style="background-color: ${allergen.color}20; border-color: ${recipeIngAllergens.includes(allergen.id) ? allergen.color : 'transparent'}"
+                     title="${allergen.name}">
+                    ${allergen.icon}
+                </div>
+            `).join('');
+            
+            updateRecipeIngAllergensDisplay();
+        }
+
+        function toggleRecipeIngAllergen(allergenId) {
+            const index = recipeIngAllergens.indexOf(allergenId);
+            if (index === -1) {
+                recipeIngAllergens.push(allergenId);
+            } else {
+                recipeIngAllergens.splice(index, 1);
+            }
+            renderRecipeIngAllergenSelector();
+        }
+
+        function updateRecipeIngAllergensDisplay() {
+            const container = document.getElementById('recipe-ing-allergens-display');
+            if (!container) return;
+            
+            if (recipeIngAllergens.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic">Sin alérgenos seleccionados</p>';
+                return;
+            }
+            
+            container.innerHTML = recipeIngAllergens.map(id => {
+                const allergen = ALLERGENS.find(a => a.id === id);
+                return `<span class="allergen-badge text-[9px]">${allergen.icon} ${allergen.name}</span>`;
+            }).join('');
+        }
+
+        // =============== FINANZAS DETALLADAS ===============
+        function renderFinances() {
+            const listEl = document.getElementById('fin-movements-list');
+            if (!listEl) return;
+            
+            ensureDbStructure();
+            
+            if (!db.finances.movements || db.finances.movements.length === 0) {
+                listEl.innerHTML = '<p class="text-center text-gray-400 text-sm">No hay movimientos registrados</p>';
+                updateFinanceDisplay();
+                return;
+            }
+            
+            // Agrupar movimientos por día
+            const movementsByDay = {};
+            db.finances.movements.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(movement => {
+                const date = movement.date;
+                if (!movementsByDay[date]) {
+                    movementsByDay[date] = [];
+                }
+                movementsByDay[date].push(movement);
+            });
+            
+            let html = '';
+            Object.keys(movementsByDay).sort((a, b) => new Date(b) - new Date(a)).forEach(date => {
+                const dayMovements = movementsByDay[date];
+                const dayIncome = dayMovements.filter(m => m.type === 'income').reduce((sum, m) => sum + m.amount, 0);
+                const dayExpense = dayMovements.filter(m => m.type === 'expense').reduce((sum, m) => sum + m.amount, 0);
+                const dayBalance = dayIncome - dayExpense;
+                
+                html += `
+                    <div class="bg-white rounded-xl border overflow-hidden">
+                        <div class="bg-gray-50 p-3 flex justify-between items-center">
+                            <b class="text-sm">${new Date(date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</b>
+                            <div class="text-xs">
+                                <span class="finance-income">+${dayIncome.toFixed(2)}€</span>
+                                <span class="finance-expense"> -${dayExpense.toFixed(2)}€</span>
+                                <span class="font-bold ${dayBalance >= 0 ? 'text-green-600' : 'text-red-600'}">
+                                    (${dayBalance >= 0 ? '+' : ''}${dayBalance.toFixed(2)}€)
+                                </span>
+                            </div>
+                        </div>
+                        <div class="divide-y">
+                `;
+                
+                dayMovements.forEach(movement => {
+                    html += `
+                        <div class="movement-item ${movement.type === 'income' ? 'movement-income' : 'movement-expense'}">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium text-sm">${movement.description}</div>
+                                    <div class="text-xs text-gray-500">${movement.type === 'income' ? 'Ingreso' : 'Gasto'}</div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold ${movement.type === 'income' ? 'text-green-600' : 'text-red-600'}">
+                                        ${movement.type === 'income' ? '+' : '-'}${movement.amount.toFixed(2)}€
+                                    </span>
+                                    <button onclick="editMovement('${movement.id}')" class="text-gray-400 hover:text-gray-600">✎</button>
+                                    <button onclick="deleteMovement('${movement.id}')" class="text-red-400 hover:text-red-600">✕</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+            
+            listEl.innerHTML = html;
+            updateFinanceDisplay();
+        }
+
+        function addManualFinEntry() { 
+            const d = document.getElementById('fin-manual-date').value, 
+                  a = parseFloat(document.getElementById('fin-manual-amount').value), 
+                  t = document.getElementById('fin-manual-type').value,
+                  desc = document.getElementById('fin-manual-description').value.trim();
+            
+            if(!d || isNaN(a) || !desc) {
+                showToast("Faltan datos para agregar movimiento");
+                return;
+            } 
+            
+            ensureDbStructure();
+            
+            const movement = {
+                id: Date.now(),
+                date: d,
+                type: t,
+                amount: a,
+                description: desc
+            };
+            
+            if (!db.finances.movements) db.finances.movements = [];
+            db.finances.movements.push(movement);
+            
+            saveLocal(); 
+            renderFinances(); 
+            document.getElementById('fin-manual-amount').value = '';
+            document.getElementById('fin-manual-description').value = '';
+            showToast("Movimiento agregado");
+        }
+
+        function editMovement(id) {
+            const movement = db.finances.movements.find(m => m.id === id);
+            if (!movement) return;
+
+            const modalContent = `
+                <div class="bg-white p-6 rounded-3xl w-full max-w-sm shadow-2xl space-y-4">
+                    <h3 class="text-xl font-bold text-indigo-600">Editar Movimiento</h3>
+                    <div class="space-y-3">
+                        <input type="date" id="edit-movement-date" value="${movement.date}" class="w-full">
+                        <select id="edit-movement-type" class="w-full">
+                            <option value="income" ${movement.type === 'income' ? 'selected' : ''}>Ingreso</option>
+                            <option value="expense" ${movement.type === 'expense' ? 'selected' : ''}>Gasto</option>
+                        </select>
+                        <input type="text" id="edit-movement-description" value="${movement.description}" placeholder="Descripción" class="w-full">
+                        <input type="number" id="edit-movement-amount" value="${movement.amount}" step="0.01" placeholder="Monto" class="w-full">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="saveMovementEdit('${id}')" class="flex-1 bg-indigo-500 text-white py-3 rounded-xl font-bold">Guardar</button>
+                        <button onclick="closeModal()" class="flex-1 bg-gray-100 py-3 rounded-xl font-bold">Cancelar</button>
+                    </div>
+                </div>
+            `;
+
+            let modal = document.getElementById('modal-edit-movement');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modal-edit-movement';
+                modal.className = 'modal';
+                document.body.appendChild(modal);
+            }
+            modal.innerHTML = modalContent;
+            modal.classList.add('active');
+        }
+
+        function saveMovementEdit(id) {
+            const date = document.getElementById('edit-movement-date').value;
+            const type = document.getElementById('edit-movement-type').value;
+            const description = document.getElementById('edit-movement-description').value.trim();
+            const amount = parseFloat(document.getElementById('edit-movement-amount').value);
+
+            if (!date || !description || isNaN(amount)) {
+                showToast("Faltan datos");
+                return;
+            }
+
+            const movementIndex = db.finances.movements.findIndex(m => m.id === parseInt(id));
+            if (movementIndex === -1) return;
+
+            db.finances.movements[movementIndex] = {
+                id: parseInt(id),
+                date,
+                type,
+                description,
+                amount
+            };
+
+            saveLocal();
+            renderFinances();
+            closeModal();
+            showToast("Movimiento actualizado");
+        }
+
+        function deleteMovement(id) {
+            if (confirm("¿Eliminar este movimiento?")) {
+                db.finances.movements = db.finances.movements.filter(m => m.id !== parseInt(id));
+                saveLocal();
+                renderFinances();
+                showToast("Movimiento eliminado");
+            }
+        }
+
+        function updateFinanceDisplay() {
+            ensureDbStructure();
+            
+            let totalIncome = 0;
+            let totalExpense = 0;
+            
+            // Calcular de movimientos
+            if (db.finances.movements) {
+                db.finances.movements.forEach(movement => {
+                    if (movement.type === 'income') {
+                        totalIncome += movement.amount;
+                    } else {
+                        totalExpense += movement.amount;
+                    }
+                });
+            }
+            
+            // Agregar gastos fijos
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            
+            if (db.finances && db.finances.fixedExpenses) {
+                db.finances.fixedExpenses.forEach(expense => {
+                    const startDate = new Date(expense.startDate);
+                    if (startDate <= now) {
+                        if (expense.type === 'monthly') {
+                            const expenseDate = new Date(currentYear, currentMonth, expense.day || 1);
+                            if (expenseDate <= now) {
+                                totalExpense += expense.amount;
+                            }
+                        } else if (expense.type === 'daily') {
+                            const daysDiff = Math.floor((now - startDate) / (1000 * 60 * 60 * 24)) + 1;
+                            if (daysDiff > 0) {
+                                totalExpense += expense.amount * daysDiff;
+                            }
+                        }
+                    }
+                });
+            }
+            
+            const netBalance = totalIncome - totalExpense;
+            
+            document.getElementById('fin-total-income').textContent = totalIncome.toFixed(2) + '€';
+            document.getElementById('fin-total-expense').textContent = totalExpense.toFixed(2) + '€';
+            document.getElementById('fin-total-balance').textContent = netBalance.toFixed(2) + '€';
+            
+            document.getElementById('fin-total-balance').className = 
+                netBalance >= 0 ? "text-3xl font-bold text-green-600" : "text-3xl font-bold text-red-600";
+        }
+
+        // =============== FIXED EXPENSES ===============
+        function renderFixedExpenses() {
+            const container = document.getElementById('fixed-expenses-list');
+            if (!container) return;
+            
+            ensureDbStructure();
+            
+            if (db.finances.fixedExpenses.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-400 text-sm">No hay gastos fijos registrados</p>';
+                return;
+            }
+            
+            container.innerHTML = db.finances.fixedExpenses.map(expense => {
+                const typeText = expense.type === 'monthly' ? 'Mensual' : 'Diario';
+                const dayInfo = expense.type === 'monthly' ? ` • Día ${expense.day}` : '';
+                return `
+                <div class="bg-white p-4 rounded-xl border border-amber-100 flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-sm">${expense.name}</div>
+                        <div class="text-xs text-gray-500">
+                            ${typeText} • ${expense.amount.toFixed(2)}€ • Desde ${expense.startDate}${dayInfo}
+                        </div>
+                    </div>
+                    <button onclick="deleteFixedExpense('${expense.id}')" class="text-red-400">✕</button>
+                </div>`;
+            }).join('');
+        }
+
+        function addFixedExpense() {
+            const name = document.getElementById('fixed-expense-name').value.trim();
+            const amount = parseFloat(document.getElementById('fixed-expense-amount').value);
+            const type = document.getElementById('fixed-expense-type').value;
+            const startDate = document.getElementById('fixed-expense-start').value;
+            
+            if (!name || isNaN(amount) || !startDate) {
+                showToast("Faltan datos para agregar el gasto fijo");
+                return;
+            }
+            
+            let day = 1;
+            if (type === 'monthly') {
+                const dayInput = document.getElementById('fixed-expense-day');
+                day = parseInt(dayInput.value) || new Date(startDate).getDate();
+            }
+            
+            const expense = {
+                id: Date.now().toString(),
+                name,
+                amount,
+                type,
+                startDate,
+                day: type === 'monthly' ? day : null
+            };
+            
+            ensureDbStructure();
+            db.finances.fixedExpenses.push(expense);
+            saveLocal();
+            renderFixedExpenses();
+            updateFinanceDisplay();
+            
+            document.getElementById('fixed-expense-name').value = '';
+            document.getElementById('fixed-expense-amount').value = '';
+            document.getElementById('fixed-expense-start').value = new Date().toISOString().split('T')[0];
+            
+            showToast("Gasto fijo agregado");
+        }
+
+        function deleteFixedExpense(id) {
+            if (confirm("¿Eliminar este gasto fijo? Esta acción no se puede deshacer.")) {
+                ensureDbStructure();
+                db.finances.fixedExpenses = db.finances.fixedExpenses.filter(exp => exp.id !== id);
+                saveLocal();
+                renderFixedExpenses();
+                updateFinanceDisplay();
+                showToast("Gasto fijo eliminado");
+            }
+        }
+
+        // =============== OTRAS FUNCIONES ===============
+        function setSalesFilter(f) { 
+            salesFilter = f; 
+            document.querySelectorAll('.sale-tab').forEach(t => t.classList.remove('active')); 
+            const a = document.getElementById(`tab-${f}`); 
+            if(a) a.classList.add('active'); 
+            renderSales(); 
+        }
+
+        function deliverSale(id) { 
+            const s = db.sales.find(x => x.id === id); 
+            if(!s) return; 
+            const c = db.clients.find(x => x.id === s.clientId); 
+            if (c) { 
+                c.ordersCount++; 
+                c.totalSpent += s.total; 
+            } 
+            const d = s.date; 
+            if(!db.dailyLog[d]) db.dailyLog[d] = { income: 0, expenses: 0 }; 
+            db.dailyLog[d].income += s.total; 
+            s.status = 'delivered'; 
+            saveLocal(); 
+            renderSales(); 
+            renderFinances(); 
+            showToast("Entregado"); 
+        }
+
+        function confirmSale() {
+            const cN = document.getElementById('sale-client-name').value.trim();
+            const date = document.getElementById('sale-date').value;
+            const note = document.getElementById('sale-note').value.trim();
+            const email = document.getElementById('sale-client-email').value.trim();
+            if(!cN || tempSaleItems.length === 0 || !date) {
+                showToast("Faltan datos para completar el pedido");
+                return;
+            }
+            let c = db.clients.find(x => x.name.toLowerCase() === cN.toLowerCase());
+            if (!c) { 
+                c = { 
+                    id: Date.now(), 
+                    name: cN.toUpperCase(), 
+                    address: document.getElementById('sale-client-address').value, 
+                    phone: document.getElementById('sale-client-phone').value,
+                    email: email,
+                    totalSpent: 0, 
+                    ordersCount: 0 
+                }; 
+                db.clients.push(c); 
+            }
+            const itemsDetallados = tempSaleItems.map(item => {
+                const r = db.recipes.find(rec => rec.id === item.id);
+                return { ...item, desglose: r ? { sections: r.sections || [{name:'General', ings: r.ings}], extras: r.extras, procedure: r.procedure } : null };
+            });
+            const total = tempSaleItems.reduce((a,b) => a + (b.price * b.qty), 0);
+            const tIng = tempSaleItems.reduce((a,b) => a + (b.ingCost * b.qty), 0);
+            db.sales.push({ 
+                id: Date.now(), 
+                clientId: c.id, 
+                clientName: c.name, 
+                clientAddress: c.address, 
+                clientPhone: c.phone,
+                clientEmail: c.email,
+                date, 
+                time: document.getElementById('sale-time').value, 
+                items: itemsDetallados, 
+                total, 
+                totalIngCost: tIng, 
+                note, 
+                status: 'pending' 
+            });
+            tempSaleItems = []; 
+            renderTempSale();
+            ['sale-client-name','sale-client-address','sale-client-phone','sale-client-email','sale-date','sale-time','sale-recipe-search','sale-note'].forEach(id => document.getElementById(id).value = '');
+            saveLocal(); 
+            renderSales(); 
+            showToast("Venta agendada");
+        }
+
+        function renderSales() {
+            ensureDbStructure();
+            const listEl = document.getElementById('sales-list');
+            if (!listEl) return;
+            const filt = db.sales.filter(s => (s.status || 'pending') === salesFilter);
+            listEl.innerHTML = filt.sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time)).map(s => {
+                const dateObj = new Date(s.date);
+                const formattedDate = dateObj.toLocaleDateString('es-ES', {
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                const formattedTime = s.time ? ` • ${s.time}` : '';
+                
+                return `
+                <div class="bg-white rounded-3xl border shadow-sm overflow-hidden">
+                    <div class="p-5 flex justify-between items-center cursor-pointer" onclick="toggleSaleDetails(${s.id})">
+                        <div class="space-y-1">
+                            <span class="text-[9px] font-bold text-orange-500 uppercase tracking-widest">${formattedDate}${formattedTime}</span>
+                            <h3 class="font-bold text-gray-800 text-sm uppercase">${s.clientName}</h3>
+                        </div>
+                        <span class="text-xl font-bold text-orange-600">${s.total.toFixed(2)}€</span>
+                    </div>
+                    <div id="sale-details-${s.id}" class="sale-details bg-gray-50 px-5">
+                        <div class="py-5 border-t space-y-4">
+                            <div class="text-[10px] space-y-2 font-bold text-gray-400">
+                                <p>📞 TELÉFONO: 
+                                    <span class="text-gray-700 clickable-contact" onclick="callClient('${s.clientPhone}')">
+                                        ${s.clientPhone || 'S/T'}
+                                    </span>
+                                </p>
+                                ${s.clientEmail ? `<p>📧 EMAIL: 
+                                    <span class="text-gray-700 clickable-contact" onclick="emailClient('${s.clientEmail}')">
+                                        ${s.clientEmail}
+                                    </span>
+                                </p>` : ''}
+                                <p>📍 DIRECCIÓN: <span class="text-gray-700 uppercase">${s.clientAddress || 'S/D'}</span></p>
+                                ${s.note ? `<div class="bg-orange-100 p-2 rounded-lg mt-2 text-orange-700 uppercase">NOTA: ${s.note}</div>` : ''}
+                            </div>
+                            <div class="space-y-3">
+                                ${s.items.map(i => `
+                                    <div class="bg-white p-4 rounded-2xl border border-orange-100 space-y-2">
+                                        <div class="flex justify-between font-bold text-sm"><span>${i.qty}x ${i.name}</span><span>${(i.price * i.qty).toFixed(2)}€</span></div>
+                                        ${i.desglose ? `
+                                            <div class="text-[9px] text-gray-400 pl-3 border-l-2 border-orange-200">
+                                                <p class="font-bold">Detalle archivado</p>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="flex gap-2 pt-2">
+                                ${s.status === 'pending' ? `<button onclick="deliverSale(${s.id})" class="flex-1 bg-green-500 text-white py-3 rounded-2xl font-bold text-[10px] uppercase">Marcar Entregado</button>` : ''}
+                                <button onclick="askDeleteSale(${s.id})" class="bg-red-50 text-red-500 px-6 rounded-2xl font-bold uppercase text-[10px]">Borrar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function callClient(phone) {
+            if (phone && phone.trim()) {
+                window.open(`tel:${phone.trim()}`, '_blank');
+            }
+        }
+
+        function emailClient(email) {
+            if (email && email.trim()) {
+                window.open(`mailto:${email.trim()}`, '_blank');
+            }
+        }
+
+        function toggleSaleDetails(id) { 
+            const el = document.getElementById(`sale-details-${id}`); 
+            if(el) { 
+                const isOpen = el.classList.contains('open'); 
+                document.querySelectorAll('.sale-details').forEach(d => d.classList.remove('open')); 
+                if(!isOpen) el.classList.add('open'); 
+            } 
+        }
+
+        function renderClients() {
+            ensureDbStructure();
+            const listEl = document.getElementById('clients-list');
+            if (!listEl) return;
+            const searchEl = document.getElementById('client-search-list');
+            const q = searchEl ? searchEl.value.toLowerCase() : "";
+            const filt = db.clients.filter(c => c.name.toLowerCase().includes(q));
+            listEl.innerHTML = filt.map(c => `
+                <div class="bg-white p-5 rounded-3xl border border-blue-100 shadow-sm space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <b class="uppercase text-sm text-gray-700">${c.name}</b>
+                            <p class="text-[10px] text-gray-400 font-bold">
+                                ${c.phone ? `<span class="clickable-contact" onclick="callClient('${c.phone}')">${c.phone}</span>` : 'S/T'} • 
+                                ${c.email ? `<span class="clickable-contact" onclick="emailClient('${c.email}')">${c.email}</span>` : 'S/E'} • 
+                                ${c.address || 'S/D'}
+                            </p>
+                        </div>
+                        <div class="text-right font-bold text-blue-600">${(c.totalSpent || 0).toFixed(2)}€</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editClient(${c.id})" class="flex-1 bg-blue-50 text-blue-600 py-2 rounded-xl text-[10px]">Editar</button>
+                        <button onclick="askDeleteClient(${c.id})" class="text-red-400 px-4">✕</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function saveManualClient() {
+            const n = document.getElementById('client-form-name').value.trim().toUpperCase(), 
+                  a = document.getElementById('client-form-address').value.trim(), 
+                  p = document.getElementById('client-form-phone').value.trim(),
+                  e = document.getElementById('client-form-email').value.trim(),
+                  id = document.getElementById('client-form-id').value;
+            if(!n) {
+                showToast("Nombre del cliente es obligatorio");
+                return;
+            }
+            if(id) {
+                db.clients = db.clients.map(c => String(c.id) === String(id) ? { ...c, name: n, address: a, phone: p, email: e } : c);
+            } else {
+                db.clients.push({ 
+                    id: Date.now(), 
+                    name: n, 
+                    address: a, 
+                    phone: p, 
+                    email: e,
+                    totalSpent: 0, 
+                    ordersCount: 0 
+                });
+            }
+            clearClientForm(); 
+            saveLocal(); 
+            renderClients();
+            showToast("Cliente guardado");
+        }
+
+        function editClient(id) { 
+            const c = db.clients.find(x => String(x.id) === String(id)); 
+            if(!c) return; 
+            document.getElementById('client-form-name').value = c.name; 
+            document.getElementById('client-form-address').value = c.address; 
+            document.getElementById('client-form-phone').value = c.phone || ""; 
+            document.getElementById('client-form-email').value = c.email || ""; 
+            document.getElementById('client-form-id').value = c.id; 
+            document.getElementById('client-form-title').innerText = "Editando Cliente"; 
+            document.getElementById('client-save-btn').innerText = "Actualizar"; 
+            document.getElementById('client-cancel-btn').classList.remove('hidden'); 
+            document.getElementById('client-form-container').scrollIntoView({ behavior: 'smooth' }); 
+        }
+
+        function clearClientForm() { 
+            ['client-form-name','client-form-address','client-form-phone','client-form-email','client-form-id'].forEach(id => document.getElementById(id).value = ''); 
+            document.getElementById('client-form-title').innerText = "Nuevo Cliente"; 
+            document.getElementById('client-save-btn').innerText = "Guardar"; 
+            document.getElementById('client-cancel-btn').classList.add('hidden'); 
+        }
+
+        function handleClientSearch() { 
+            const q = document.getElementById('sale-client-name').value.toLowerCase().trim(), 
+                  s = document.getElementById('client-suggestions'); 
+            if (q.length < 1) { 
+                s.classList.add('hidden'); 
+                return; 
+            } 
+            ensureDbStructure();
+            const m = db.clients.filter(c => c.name.toLowerCase().includes(q)); 
+            if (m.length > 0) { 
+                s.innerHTML = m.map(c => `<div class="p-3 border-b hover:bg-orange-50 cursor-pointer text-xs" onclick="selectClientForSale(${c.id})"><b>${c.name}</b><br><small>${c.phone || ''} • ${c.email || ''}</small></div>`).join(''); 
+                s.classList.remove('hidden'); 
+            } else s.classList.add('hidden'); 
+        }
+
+        function selectClientForSale(id) { 
+            ensureDbStructure();
+            const c = db.clients.find(c => c.id === id); 
+            if (c) { 
+                document.getElementById('sale-client-name').value = c.name; 
+                document.getElementById('sale-client-address').value = c.address; 
+                document.getElementById('sale-client-phone').value = c.phone || ""; 
+                document.getElementById('sale-client-email').value = c.email || "";
+                document.getElementById('client-suggestions').classList.add('hidden'); 
+            } 
+        }
+
+        function handleRecipeSearch() { 
+            const q = document.getElementById('sale-recipe-search').value.toLowerCase().trim(), 
+                  s = document.getElementById('recipe-suggestions'); 
+            if (q.length < 1) { 
+                s.classList.add('hidden'); 
+                return; 
+            } 
+            ensureDbStructure();
+            const m = db.recipes.filter(r => r.name.toLowerCase().includes(q)); 
+            if (m.length > 0) { 
+                s.innerHTML = m.map(r => `<div class="p-3 border-b hover:bg-orange-50 cursor-pointer text-xs" onclick="selectRecipeForSale(${r.id})"><b>${r.name}</b><br><small class="text-orange-400 font-bold">${r.total.toFixed(2)}€</small></div>`).join(''); 
+                s.classList.remove('hidden'); 
+            } else s.classList.add('hidden'); 
+        }
+
+        function selectRecipeForSale(id) { 
+            const r = db.recipes.find(x => x.id === id); 
+            if (r) { 
+                selectedRecipeForSale = r; 
+                document.getElementById('sale-recipe-search').value = r.name; 
+                document.getElementById('recipe-suggestions').classList.add('hidden'); 
+            } 
+        }
+
+        function addItemToSale() { 
+            const q = parseInt(document.getElementById('sale-recipe-qty').value); 
+            if(selectedRecipeForSale && q > 0) { 
+                tempSaleItems.push({ 
+                    id: selectedRecipeForSale.id, 
+                    name: selectedRecipeForSale.name, 
+                    qty: q, 
+                    price: selectedRecipeForSale.total, 
+                    ingCost: (selectedRecipeForSale.sections || [{ings:selectedRecipeForSale.ings}]).reduce((acc, sec) => acc + sec.ings.reduce((a,b)=>a+(b.price||0),0), 0) 
+                }); 
+                renderTempSale(); 
+                document.getElementById('sale-recipe-search').value = ''; 
+                selectedRecipeForSale = null; 
+            } else {
+                showToast("Selecciona una receta y cantidad válida");
+            }
+        }
+
+        function renderTempSale() { 
+            document.getElementById('sale-items-temp').innerHTML = tempSaleItems.map((i, idx) => `
+                <div class="flex justify-between text-[10px] bg-white p-2 rounded border border-orange-100 font-bold">
+                    <span>${i.qty}x ${i.name} (${(i.price * i.qty).toFixed(2)}€)</span>
+                    <button onclick="tempSaleItems.splice(${idx},1);renderTempSale()" class="text-red-400">✕</button>
+                </div>
+            `).join(''); 
+        }
+
+        function closeModal() { 
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); 
+            selectedAllergensForEdit = [];
+            importedData = null;
+        }
+
+        function setupDeleteModal(t, m, c) { 
+            document.getElementById('delete-modal-title').innerText = t; 
+            document.getElementById('delete-modal-msg').innerText = m; 
+            document.getElementById('modal-delete').classList.add('active'); 
+            document.getElementById('confirm-delete-btn').onclick = c; 
+        }
+
+        window.askDeleteExtra = (id) => setupDeleteModal("¿Borrar?", "Eliminar extra permanentemente.", () => { 
+            db.extras = db.extras.filter(e => e.id !== id); 
+            
+            // Eliminar de las recetas
+            db.recipes.forEach(recipe => {
+                if (recipe.extras) {
+                    recipe.extras = recipe.extras.filter(e => e.id !== id);
+                }
+            });
+            
+            propagatePrices(); 
+            closeModal(); 
+            renderGlobalExtras(); 
+            showToast("Extra eliminado de todas las recetas"); 
+        });
+
+        window.askDeleteMasterIng = (n) => setupDeleteModal("¿Borrar?", `Eliminar "${n}".`, () => { 
+            delete db.ingHistory[n.toLowerCase()]; 
+            propagatePrices(); 
+            closeModal(); 
+            renderGlobalIngredients(); 
+            showToast("Ingrediente eliminado"); 
+        });
+
+        function askDelete(id, t) { 
+            setupDeleteModal("¿Borrar?", "No se puede deshacer.", () => { 
+                if(t==='recipe') db.recipes = db.recipes.filter(x => x.id !== id); 
+                saveLocal(); 
+                renderRecipeList(); 
+                updateRecipeCount(); 
+                closeModal(); 
+                showToast("Receta eliminada"); 
+            }); 
+        }
+
+        window.askDeleteClient = (id) => setupDeleteModal("¿Borrar?", "Historial se borrará.", () => { 
+            db.clients = db.clients.filter(c => c.id !== id); 
+            saveLocal(); 
+            renderClients(); 
+            closeModal(); 
+            showToast("Cliente eliminado"); 
+        });
+
+        window.askResetFinances = () => setupDeleteModal("¿Reset?", "Todo el balance.", () => { 
+            ensureDbStructure();
+            db.finances.movements = [];
+            db.finances.fixedExpenses = [];
+            saveLocal(); 
+            renderFinances(); 
+            renderFixedExpenses();
+            closeModal(); 
+            showToast("Balance reseteado"); 
+        });
+
+        window.askDeleteSale = (id) => setupDeleteModal("¿Borrar?", "Eliminar pedido.", () => { 
+            db.sales = db.sales.filter(s => s.id !== id); 
+            saveLocal(); 
+            renderSales(); 
+            closeModal(); 
+            showToast("Pedido eliminado"); 
+        });
+
+        function initApp() {
+            console.log("Initializing app...");
+            
+            ensureDbStructure();
+            
+            renderRecipeList(); 
+            renderGlobalExtras(); 
+            renderGlobalIngredients();
+            renderFixedExpenses();
+            renderAllergenFilters();
+            updateRecipeCount();
+            initBakeryName();
+            
+            // Inicializar margen global
+            document.getElementById('global-margin').value = db.settings.margin || 30;
+            setGlobalMarginApply(db.settings.marginApply || 'both');
+            
+            const finDate = document.getElementById('fin-manual-date');
+            if (finDate) finDate.value = new Date().toISOString().slice(0,10);
+            
+            const fixedExpenseStart = document.getElementById('fixed-expense-start');
+            if (fixedExpenseStart) fixedExpenseStart.value = new Date().toISOString().slice(0,10);
+            
+            const expenseTypeSelect = document.getElementById('fixed-expense-type');
+            if (expenseTypeSelect) {
+                expenseTypeSelect.addEventListener('change', function() {
+                    const dayContainer = document.getElementById('day-of-month-container');
+                    if (this.value === 'monthly') {
+                        dayContainer?.classList.remove('hidden');
+                        const today = new Date().getDate();
+                        const dayInput = document.getElementById('fixed-expense-day');
+                        if (dayInput) dayInput.value = today;
+                    } else {
+                        dayContainer?.classList.add('hidden');
+                    }
+                });
+                
+                expenseTypeSelect.dispatchEvent(new Event('change'));
+            }
+            
+            const saleDate = document.getElementById('sale-date');
+            if (saleDate) saleDate.value = new Date().toISOString().slice(0,10);
+            
+            console.log("App initialized successfully");
+        }
+
+        function updateRecipeCount() {
+            ensureDbStructure();
+            const count = db.recipes.length;
+            const countElement = document.getElementById('recipe-count');
+            if (countElement) {
+                countElement.textContent = count;
+                
+                const searchEl = document.getElementById('recipe-search');
+                const q = searchEl ? searchEl.value.toLowerCase() : "";
+                const filteredCount = db.recipes.filter(r => {
+                    if (q && !r.name.toLowerCase().includes(q)) return false;
+                    
+                    const recipeAllergens = r.allergens || [];
+                    const hasHiddenAllergen = recipeAllergens.some(allergen => !allergenFilters.includes(allergen));
+                    return !hasHiddenAllergen;
+                }).length;
+                
+                if (q || allergenFilters.length < ALLERGENS.length) {
+                    countElement.textContent = `${filteredCount}/${count}`;
+                }
+            }
+        }
+
+        // =============== EXPORT/IMPORT ===============
+        function openExportModal() {
+            ensureDbStructure();
+            
+            const bakeryName = (db.settings.bakeryName || "Mi_Pastelería").replace(/[^a-z0-9]/gi, '_') || 'pasteleria';
+            const date = new Date().toISOString().slice(0,10);
+            const defaultName = `${bakeryName}_${date}`;
+            
+            document.getElementById('export-filename').value = defaultName;
+            
+            const exportAll = document.getElementById('export-all');
+            const checkboxes = ['export-ingredients', 'export-recipes', 'export-extras', 'export-clients', 'export-sales', 'export-finances'];
+            
+            if (exportAll) {
+                exportAll.addEventListener('change', function() {
+                    checkboxes.forEach(id => {
+                        const cb = document.getElementById(id);
+                        if (cb) {
+                            cb.checked = this.checked;
+                            cb.disabled = this.checked;
+                        }
+                    });
+                });
+                
+                checkboxes.forEach(id => {
+                    const cb = document.getElementById(id);
+                    if (cb) {
+                        cb.checked = exportAll.checked;
+                        cb.disabled = exportAll.checked;
+                    }
+                });
+            }
+            
+            document.getElementById('modal-export').classList.add('active');
+        }
+
+        function executeExport() {
+            ensureDbStructure();
+            
+            const exportAll = document.getElementById('export-all')?.checked || false;
+            const exportIngredients = exportAll || (document.getElementById('export-ingredients')?.checked || false);
+            const exportRecipes = exportAll || (document.getElementById('export-recipes')?.checked || false);
+            const exportExtras = exportAll || (document.getElementById('export-extras')?.checked || false);
+            const exportClients = exportAll || (document.getElementById('export-clients')?.checked || false);
+            const exportSales = exportAll || (document.getElementById('export-sales')?.checked || false);
+            const exportFinances = exportAll || (document.getElementById('export-finances')?.checked || false);
+            
+            let filename = document.getElementById('export-filename')?.value.trim() || '';
+            if (!filename) {
+                const bakeryName = (db.settings.bakeryName || "Mi_Pastelería").replace(/[^a-z0-9]/gi, '_') || 'pasteleria';
+                const date = new Date().toISOString().slice(0,10);
+                filename = `${bakeryName}_${date}`;
+            }
+            
+            const dataToExport = {
+                metadata: {
+                    exportDate: new Date().toISOString(),
+                    appVersion: "3.2",
+                    exportedFrom: db.settings.bakeryName || "Mi Pastelería",
+                    exportOptions: {
+                        ingredients: exportIngredients,
+                        recipes: exportRecipes,
+                        extras: exportExtras,
+                        clients: exportClients,
+                        sales: exportSales,
+                        finances: exportFinances
+                    }
+                }
+            };
+            
+            if (exportIngredients && db.ingHistory) {
+                dataToExport.ingHistory = db.ingHistory;
+            }
+            if (exportRecipes && db.recipes) {
+                dataToExport.recipes = db.recipes;
+            }
+            if (exportExtras && db.extras) {
+                dataToExport.extras = db.extras;
+            }
+            if (exportClients && db.clients) {
+                dataToExport.clients = db.clients;
+            }
+            if (exportSales && db.sales) {
+                dataToExport.sales = db.sales;
+            }
+            if (exportFinances && db.finances) {
+                dataToExport.finances = db.finances;
+            }
+            
+            dataToExport.settings = db.settings || { laborPrice: 2.66, bakeryName: "Mi Pastelería", margin: 30, marginApply: 'both' };
+            
+            const dataStr = JSON.stringify(dataToExport, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'text/plain' });
+            
+            const downloadLink = document.createElement('a');
+            downloadLink.href = URL.createObjectURL(dataBlob);
+            downloadLink.download = `${filename}.txt`;
+            downloadLink.click();
+            
+            setTimeout(() => URL.revokeObjectURL(downloadLink.href), 100);
+            
+            localStorage.setItem('mhb_bakery_backup', JSON.stringify(dataToExport));
+            
+            showToast(`✅ Datos exportados: ${filename}.txt`);
+            closeModal();
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    importedData = JSON.parse(e.target.result);
+                    openImportModal();
+                } catch (error) {
+                    console.error("Error al leer archivo:", error);
+                    showToast("❌ Error: Archivo no válido");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openImportModal() {
+            const importAll = document.getElementById('import-all');
+            const checkboxes = ['import-ingredients', 'import-recipes', 'import-extras', 'import-settings'];
+            
+            if (importAll) {
+                importAll.addEventListener('change', function() {
+                    checkboxes.forEach(id => {
+                        const cb = document.getElementById(id);
+                        if (cb) {
+                            cb.checked = this.checked;
+                            cb.disabled = this.checked;
+                        }
+                    });
+                });
+                
+                checkboxes.forEach(id => {
+                    const cb = document.getElementById(id);
+                    if (cb) {
+                        cb.checked = importAll.checked;
+                        cb.disabled = importAll.checked;
+                    }
+                });
+            }
+            
+            const warningEl = document.getElementById('import-warning');
+            const hasData = db.recipes.length > 0 || Object.keys(db.ingHistory).length > 0 || db.clients.length > 0;
+            
+            if (hasData) {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+            
+            document.getElementById('modal-import').classList.add('active');
+        }
+
+        function importData(mode) {
+            if (!importedData) {
+                showToast("❌ No hay datos para importar");
+                return;
+            }
+            
+            const importAll = document.getElementById('import-all').checked;
+            const importIngredients = importAll || document.getElementById('import-ingredients').checked;
+            const importRecipes = importAll || document.getElementById('import-recipes').checked;
+            const importExtras = importAll || document.getElementById('import-extras').checked;
+            const importSettings = importAll || document.getElementById('import-settings').checked;
+            
+            if (mode === 'replace') {
+                if (importIngredients && importedData.ingHistory) db.ingHistory = importedData.ingHistory;
+                if (importRecipes && importedData.recipes) db.recipes = importedData.recipes;
+                if (importExtras && importedData.extras) db.extras = importedData.extras;
+                if (importSettings && importedData.settings) db.settings = importedData.settings;
+                
+                if (importedData.clients) db.clients = importedData.clients;
+                if (importedData.sales) db.sales = importedData.sales;
+                if (importedData.finances) db.finances = importedData.finances;
+                
+                showToast("✅ Datos reemplazados completamente");
+            } else if (mode === 'merge') {
+                if (importIngredients && importedData.ingHistory) {
+                    db.ingHistory = { ...db.ingHistory, ...importedData.ingHistory };
+                }
+                if (importRecipes && importedData.recipes) {
+                    const existingIds = db.recipes.map(r => r.id);
+                    const newRecipes = importedData.recipes.filter(r => !existingIds.includes(r.id));
+                    db.recipes = [...db.recipes, ...newRecipes];
+                }
+                if (importExtras && importedData.extras) {
+                    const existingIds = db.extras.map(e => e.id);
+                    const newExtras = importedData.extras.filter(e => !existingIds.includes(e.id));
+                    db.extras = [...db.extras, ...newExtras];
+                }
+                if (importSettings && importedData.settings) {
+                    db.settings = { ...db.settings, ...importedData.settings };
+                }
+                
+                if (importedData.clients) {
+                    const existingIds = db.clients.map(c => c.id);
+                    const newClients = importedData.clients.filter(c => !existingIds.includes(c.id));
+                    db.clients = [...db.clients, ...newClients];
+                }
+                
+                showToast("✅ Datos combinados exitosamente");
+            }
+            
+            saveLocal();
+            propagatePrices();
+            renderRecipeList();
+            renderGlobalIngredients();
+            renderGlobalExtras();
+            renderClients();
+            renderFinances();
+            initBakeryName();
+            
+            closeModal();
+            importedData = null;
+        }
+
+        // =============== INICIALIZACIÓN ===============
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log("App cargada en modo local");
+            
+            ensureDbStructure();
+            
+            document.getElementById('app-view').classList.add('active');
+            showView('home');
+            initApp();
+            
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'e') {
+                    e.preventDefault();
+                    showView('settings-view');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
